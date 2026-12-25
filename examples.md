@@ -76,6 +76,9 @@ The 4-phase parser ensures that similar symbols inside free text are not interpr
 
 # @mention in the body does not override the scope
 - [ ] @work/docs > Align review with @maria and @john d:2026-12-29
+
+# Multi-word identifiers use CamelCase, kebab-case, snake_case, or "/" (spaces live in %key(...) and text)
+[ ] @home/bathroom > Take a shower p1 %why(Christmas party) +PadreBernardo #tech-debt
 ```
 
 ---

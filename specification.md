@@ -91,6 +91,8 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `[-]` | **Canceled** | Task intentionally dropped or no longer relevant (kept for history) | `"-"` |
 | *(absent)* | **Note** | Not a task — a log entry, idea, decision, or observation (`kind = "note"`) | `nil` |
 
+> **Identifier naming (multi-word terms):** Identifiers (`@scope`, `+location`, `#tag`, and `%key`) do **not** allow spaces, because whitespace delimits tokens. For multi-word names (e.g., *Padre Bernardo*, *tech debt*), use **CamelCase / PascalCase** (`+PadreBernardo`), **kebab-case** (`+padre-bernardo`, `#tech-debt`), **snake_case** (`+padre_bernardo`), or `/` hierarchy (`@work/my-project`, `#infra/k8s`). Spaces are supported inside `<content>`, `-> <action>`, and `%key(<value>)`.
+
 > **Rendering tip for Obsidian / SilverBullet:**
 > - Use `- [ ] ...` when you want a clickable checkbox in the UI.
 > - Use `- > ...` when you want a note in a plain list instead of a blockquote (`> ...`).

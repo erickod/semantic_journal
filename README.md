@@ -67,6 +67,8 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `[-]` | **Canceled** | Task intentionally dropped (preserved for history) |
 | *(absent)* | **Note** | Not a task — a note, insight, decision, or log entry |
 
+> **Multi-word identifiers:** `@scope`, `+location`, `#tag`, and `%key` do not allow spaces. Use **CamelCase** (`+PadreBernardo`), **kebab-case** (`#tech-debt`), **snake_case** (`+home_office`), or `/` hierarchy (`@work/my-project`). Spaces are allowed in `<content>`, `-> <action>`, and `%key(<value>)`.
+
 ---
 
 ## Repository Structure
