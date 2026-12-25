@@ -79,6 +79,17 @@ license: CC BY 4.0
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` | Splits only on the **last** space-padded ` -> ` |
 | ` :` | Subline block opener | No | ` :` at the end of the line | Requires leading space (`\s+:$`); URLs, times (`14:30`), and `d:YYYY-MM-DD` are unaffected |
 
+### Task Statuses
+
+| Status | Name | Meaning | Parser `status` |
+| :--- | :--- | :--- | :---: |
+| `[ ]` | **Open** | Task captured and ready to be started | `" "` |
+| `[~]` | **Doing** | Task currently in progress | `"~"` |
+| `[!]` | **Blocked** | Task paused due to a dependency, blocker, or external wait | `"!"` |
+| `[x]` | **Done** | Task completed | `"x"` |
+| `[-]` | **Canceled** | Task intentionally dropped or no longer relevant (kept for history) | `"-"` |
+| *(absent)* | **Note** | Not a task — a log entry, idea, decision, or observation (`kind = "note"`) | `nil` |
+
 > **Rendering tip for Obsidian / SilverBullet:**
 > - Use `- [ ] ...` when you want a clickable checkbox in the UI.
 > - Use `- > ...` when you want a note in a plain list instead of a blockquote (`> ...`).

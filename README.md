@@ -55,6 +55,17 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` |
 | ` :` | Subline block opener | No | ` :` at the end of the line (with indented children below) |
 
+### Task Statuses
+
+| Status | Name | Meaning |
+| :--- | :--- | :--- |
+| `[ ]` | **Open** | Task captured and ready to be started |
+| `[~]` | **Doing** | Task currently in progress |
+| `[!]` | **Blocked** | Task paused waiting on a dependency or external response |
+| `[x]` | **Done** | Task completed |
+| `[-]` | **Canceled** | Task intentionally dropped (preserved for history) |
+| *(absent)* | **Note** | Not a task — a note, insight, decision, or log entry |
+
 ---
 
 ## Repository Structure
