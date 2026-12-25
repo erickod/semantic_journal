@@ -5,7 +5,7 @@ Uma DSL (linguagem de domínio específico) em linha única, pensada para captur
 - **Versão:** `1.0.0`
 - **Data:** `2026-12-25`
 - **Autor:** Erick Duarte (`erickod@gmail.com`)
-- **Licença:** MIT
+- **Licença:** CC BY 4.0
 
 ---
 

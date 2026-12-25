@@ -7,7 +7,7 @@ version: 1.0.0
 date: "2026-12-25"
 author: Erick Duarte
 email: erickod@gmail.com
-license: MIT
+license: CC BY 4.0
 ---
 
 Uma DSL (linguagem de domínio específico) em linha única, pensada para captura rápida em texto plano (`.md`) com zero *lock-in*, legível por humanos e determinística para parsers**.
