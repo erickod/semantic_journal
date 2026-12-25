@@ -143,7 +143,7 @@ To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs
    ^(?P<main>.+)\s+->\s+(?P<action>.+)$
    ```
 3. **Phase 3 — Right-to-left metadata consumption**:
-   Tokenizes `main` by whitespace while keeping any `%key(value)` expression as a single atomic token, then pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. `priority`, `due_date`, and `location` are single-valued (at most one), whereas `sem_type` (`sem_types` / `sem_values`) and `tag` (`tags`) are repeatable. Stops immediately upon encountering the first ordinary content word.
+   Tokenizes `main` by whitespace while keeping any `%key(value)` expression as a single atomic token, then pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. `priority`, `due_date`, and `location` are single-valued (at most one), whereas `sem_type` (`sem_types`) and `tag` (`tags`) are repeatable. Stops immediately upon encountering the first ordinary content word.
 4. **Phase 4 — Classification**:
    - `status != nil` → `kind = "task"`
    - `status == nil` → `kind = "note"`
@@ -214,7 +214,7 @@ local function semJournal(line)
   end
 
   local priority, due, location
-  local sem_types, sem_values, tags = {}, {}, {}
+  local sem_types, tags = {}, {}
 
   while #tokens > 0 do
     local t = tokens[#tokens]
@@ -240,10 +240,7 @@ local function semJournal(line)
         st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
       end
       if st then
-        table.insert(sem_types, 1, st)
-        if sv ~= nil then
-          sem_values[st] = sv
-        end
+        table.insert(sem_types, 1, { key = st, value = sv })
         matched = true
       end
     end
@@ -282,7 +279,6 @@ local function semJournal(line)
     content = content,
     priority = priority,
     sem_types = sem_types,
-    sem_values = sem_values,
     location = location,
     due = due,
     tags = tags,
