@@ -261,12 +261,14 @@ end
 
 ### Multi-Line Subline Blocks (Multi-Task & Multi-Project)
 
-When a parent entry ends with ` :` (`has_sublines = true`), subsequent indented entries (`indent > parent.indent`) are attached to `parent.children`. If a child entry omits `@scope`, it inherits `parent.scope`:
+When a parent entry at any nesting depth ends with ` :` (`has_sublines = true`), subsequent indented entries (`indent > parent.indent`) are attached to `parent.children`. Every level that opens nested sublines must follow the same ` :` convention; indented lines under an entry without ` :` are not attached as children. If a child entry omits `@scope`, it inherits `parent.scope`:
 
 ```markdown
 - [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture :
   - > Decision: use short-lived JWT %decision
-  - [ ] > Update unit tests p2 -> Open PR
+  - [ ] > Update unit tests p2 -> Open PR :
+    - > Mock token clock edge case %insight
+  - [ ] @work/docs > Update auth runbook p3 -> Share with team
 ```
 
 ---

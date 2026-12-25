@@ -87,7 +87,7 @@ End a parent entry with ` :` to open an indented subline block. Child entries in
 ```markdown
 - [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture :
   - > Decision: use short-lived JWT %decision
-  - [ ] > Update unit tests p2 -> Open PR
+  - [ ] > Update unit tests p2 -> Open PR :
     - > Mock token clock edge case %insight
   - [ ] @work/docs > Update auth runbook p3 -> Share with team
 ```
