@@ -1,30 +1,30 @@
-# Semantic Journal — Implementações e Arquitetura de Parsing
+# Semantic Journal — Implementations and Parsing Architecture
 
-Este diretório reúne as implementações de referência do parser determinístico em 4 fases definido em [`specification.md`](../specification.md), além das respectivas suítes de teste.
+This directory contains the reference implementations of the 4-phase deterministic parser defined in [`specification.md`](../specification.md), along with their test suites.
 
 ---
 
-## Implementações Disponíveis
+## Available Implementations
 
-| Linguagem / Alvo | Arquivo | Testes | Comando de Verificação |
+| Language / Target | File | Tests | Verification Command |
 | :--- | :--- | :--- | :--- |
 | **Lua / Space Lua** (SilverBullet) | [`lua/sem_journal.lua`](./lua/sem_journal.lua) | [`lua/test_sem_journal.lua`](./lua/test_sem_journal.lua) | `luajit test_sem_journal.lua` |
 | **Python 3** | [`python/sem_journal.py`](./python/sem_journal.py) | [`python/test_sem_journal.py`](./python/test_sem_journal.py) | `python3 -m unittest test_sem_journal.py` |
 
 ---
 
-## Pipeline de Parsing (4 Fases)
+## Parsing Pipeline (4 Phases)
 
-1. **Cabeçalho ancorado (`^`)**: extrai opcionalmente o prefixo de lista (`- ` / `* `), `[status]` e `@escopo`, exigindo o primeiro `> ` como separador para isolar `body`.
-2. **Split no último ` -> `**: separa a ação derivada final sem quebrar setas (`->`, `=>`) presentes no conteúdo.
-3. **Consumo da direita para a esquerda**: consome `p0..p3`, `d:YYYY-MM-DD`, `%tipo`, `+local` e `#tag` em qualquer ordem, interrompendo imediatamente ao encontrar a primeira palavra comum do conteúdo.
-4. **Classificação**: define `kind = "task"` quando `status` está presente e `kind = "note"` caso contrário.
+1. **Anchored header (`^`)**: optionally extracts the list prefix (`- ` / `* `), `[status]`, and `@scope`, requiring the first `> ` as the separator to isolate `body`.
+2. **Split on the last ` -> `**: separates the final derived action without breaking arrows (`->`, `=>`) inside the content.
+3. **Right-to-left consumption**: consumes `p0..p3`, `d:YYYY-MM-DD`, `%type`, `+location`, and `#tag` in any order, stopping immediately upon encountering the first ordinary content word.
+4. **Classification**: sets `kind = "task"` when `status` is present and `kind = "note"` otherwise.
 
 ---
 
-## Esquema de Saída
+## Output Schema
 
-Todas as implementações produzem a mesma estrutura lógica:
+All implementations produce the same logical structure:
 
 ```text
 {

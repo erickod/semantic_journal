@@ -1,4 +1,4 @@
-# Semantic Journal DSL — Especificação Formal
+# Semantic Journal DSL — Formal Specification
 
 ---
 title: Semantic Journal
@@ -10,81 +10,81 @@ email: erickod@gmail.com
 license: CC BY 4.0
 ---
 
-O **Semantic Journal** é uma alternativa prática ao **Bullet Journal**: uma DSL (linguagem de domínio específico) em linha única para captura rápida em texto plano (`.md`), legível por humanos e determinística para parsers. Seu objetivo principal é preservar a agilidade da **escrita manual** com transição imediata para **dumps em Markdown** ou integração com **softwares e scripts**, mantendo zero *lock-in*.
+**Semantic Journal** is a practical alternative to **Bullet Journal**: a single-line DSL (domain-specific language) for fast capture in plain text (`.md`), human-readable and deterministic for parsers. Its primary goal is to preserve the agility of **manual writing** with an immediate transition to **Markdown dumps** or integration with **software and scripts**, maintaining zero *lock-in*.
 
 ---
 
-## 1. Princípios de Design
+## 1. Design Principles
 
-1. **Formato único homogêneo**: Tarefas e Notas compartilham a mesma gramática e o mesmo separador (`>`).
-2. **Núcleo mínimo + resto opcional**: Basta `> <conteúdo>` para uma entrada válida; estado, escopo, metadados e ação são todos opcionais.
-3. **Um sigilo por papel**:
-   - `@` exclusivo para escopo/projeto no cabeçalho.
-   - `>` exclusivo como separador do cabeçalho.
-   - `p0..p3` para prioridade (sem Shift, sem dead keys).
-   - `%tipo` para semântica (`%insight`, `%decisao`, `%risco`, `%duvida`, `%aprendizado`).
-   - `+local` para lugar (`+reuniao`, `+casa`, `+terminal`).
-   - `d:YYYY-MM-DD` para data/prazo.
-   - `#tag` para tags transversais.
-   - `->` para próximo passo / resultado esperado / ação derivada.
-4. **Ordem livre no bloco de metadados**: Os tokens opcionais após `<conteúdo>` podem aparecer em qualquer ordem.
-5. **Compatibilidade nativa com Markdown**: Aceita `- ` ou `* ` como prefixo de lista para renderização nativa de checkboxes (`- [ ]`) e listas (`- >`) no Obsidian e no SilverBullet.
+1. **Single homogeneous format**: Tasks and Notes share the same grammar and the same separator (`>`).
+2. **Minimal core + optional rest**: `> <content>` alone is a valid entry; status, scope, metadata, and action are all optional.
+3. **One sigil per role**:
+   - `@` exclusive for scope/project in the header.
+   - `>` exclusive as the header separator.
+   - `p0..p3` for priority (no Shift, no dead keys).
+   - `%type` for semantics (`%insight`, `%decision`, `%risk`, `%question`, `%learning`).
+   - `+location` for place (`+meeting`, `+home`, `+terminal`).
+   - `d:YYYY-MM-DD` for date/due date.
+   - `#tag` for cross-cutting tags.
+   - `->` for next step / expected outcome / derived action.
+4. **Free order in the metadata block**: Optional tokens after `<content>` may appear in any order.
+5. **Native Markdown compatibility**: Accepts `- ` or `* ` as a list prefix for native rendering of checkboxes (`- [ ]`) and lists (`- >`) in Obsidian and SilverBullet.
 
 ---
 
-## 2. Formato Unificado
+## 2. Unified Format
 
 ```text
-[list_prefix]? [status]? @escopo[/projeto]? > <conteúdo> [metadados...] [-> <ação>]?
+[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]?
 ```
 
-### Formas Canônicas
+### Canonical Forms
 
-- **Nota mínima (citação Markdown):**
+- **Minimal note (Markdown blockquote):**
   ```markdown
-  > Ideia rápida sobre invalidação de cache
+  > Quick idea about cache invalidation
   ```
-- **Nota mínima em lista (sem visual de blockquote):**
+- **Minimal note in a list (without blockquote styling):**
   ```markdown
-  - > Ideia rápida sobre invalidação de cache
+  - > Quick idea about cache invalidation
   ```
-- **Nota rica com escopo e semântica:**
+- **Rich note with scope and semantics:**
   ```markdown
-  @estudos/arquitetura > Latency > 100ms em p99 %insight +reuniao #perf -> Medir impacto no gateway
+  @studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
   ```
-- **Tarefa clicável (Obsidian / SilverBullet):**
+- **Clickable task (Obsidian / SilverBullet):**
   ```markdown
-  - [ ] @trabalho/lend/bope > Refatorar auth p1 +reuniao d:2026-12-30 #arquitetura -> Abrir PR
+  - [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
   ```
-- **Tarefa ultra-rápida (mobile, sem `- `):**
+- **Ultra-fast task (mobile, without `- `):**
   ```markdown
-  [ ] @pessoal/casa > Comprar filtro de água p2 -> Instalar na cozinha
+  [ ] @personal/home > Buy water filter p2 -> Install in the kitchen
   ```
 
 ---
 
-## 3. Tabela de Tokens e Regras Anti-Colisão
+## 3. Token Table and Anti-Collision Rules
 
-| Token | Papel | Obrigatório | Estados / Formato | Proteção Anti-Colisão |
+| Token | Role | Required | States / Format | Anti-Collision Protection |
 | :--- | :--- | :---: | :--- | :--- |
-| `- ` / `* ` | Prefixo de lista Markdown | Não | `- ` ou `* ` | Apenas no início da linha (`^\s*[-*]\s+`) |
-| `[status]` | Estado da tarefa (ausente = **Nota**) | Não | `[ ]` aberta, `[~]` fazendo, `[!]` bloqueada, `[x]` feita, `[-]` cancelada | Apenas no cabeçalho, antes de `@escopo` / `>` |
-| `@escopo` | Hierarquia de contexto e projeto | Não | `@ctx1/ctx2/Projeto` | Apenas no cabeçalho; `@menção` no texto é ignorado |
-| `>` | Separador único de entrada | **Sim** | `>` seguido de espaço | Ancorado ao cabeçalho; `> 100ms` no texto não divide |
-| `p[0-3]` | Prioridade | Não | `p0` (crítica) até `p3` (baixa) | Somente `0..3` no bloco final (`p4+` fica no texto) |
-| `%tipo` | Qualificador semântico | Não | `%insight`, `%decisão`, `%risco`, `%dúvida` | Ancorado em letra (`100%` e `%50` ficam no texto) |
-| `+local` | Local de contexto | Não | `+reuniao`, `+casa`, `+terminal` | Ancorado em letra (`+50ms` fica no texto) |
-| `d:data` | Data ou prazo | Não | `d:YYYY-MM-DD` | Padrão ISO explícito |
-| `#tag` | Tag transversal (aceita subtags) | Não | `#perf`, `#infra/k8s` | Ancorado em letra (`#123` fica no texto) |
-| `-> ação` | Próximo passo / resultado esperado | Não | ` -> <texto até o fim da linha>` | Split apenas no **último** ` -> ` com espaços |
+| `- ` / `* ` | Markdown list prefix | No | `- ` or `* ` | Only at the start of the line (`^\s*[-*]\s+`) |
+| `[status]` | Task state (absent = **Note**) | No | `[ ]` open, `[~]` doing, `[!]` blocked, `[x]` done, `[-]` canceled | Only in the header, before `@scope` / `>` |
+| `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` | Only in the header; `@mention` in body text is ignored |
+| `>` | Single entry separator | **Yes** | `>` followed by a space | Anchored to the header; `> 100ms` in body text does not split |
+| `p[0-3]` | Priority | No | `p0` (critical) through `p3` (low) | Only `0..3` in the trailing block (`p4+` stays in body text) |
+| `%type` | Semantic qualifier | No | `%insight`, `%decision`, `%risk`, `%question` | Letter-anchored (`100%` and `%50` stay in body text) |
+| `+location` | Context location | No | `+meeting`, `+home`, `+terminal` | Letter-anchored (`+50ms` stays in body text) |
+| `d:date` | Date or due date | No | `d:YYYY-MM-DD` | Explicit ISO date format |
+| `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored (`#123` stays in body text) |
+| `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` | Splits only on the **last** space-padded ` -> ` |
 
-> **Dica de renderização no Obsidian / SilverBullet:**
-> - Use `- [ ] ...` quando quiser checkbox clicável na interface.
-> - Use `- > ...` quando quiser nota em lista normal em vez de blockquote (`> ...`).
+> **Rendering tip for Obsidian / SilverBullet:**
+> - Use `- [ ] ...` when you want a clickable checkbox in the UI.
+> - Use `- > ...` when you want a note in a plain list instead of a blockquote (`> ...`).
 
 ---
 
-## 4. Gramática Formal (EBNF — estilo ISO/IEC 14977)
+## 4. Formal Grammar (EBNF — ISO/IEC 14977 style)
 
 ```ebnf
 entry           = [ list_prefix ] , [ status , wsp ] , [ scope , wsp ] ,
@@ -103,60 +103,60 @@ due_date        = "d:" , digit , digit , digit , digit , "-" , digit , digit , "
 tag             = "#" , ident_alpha , { "/" , ident_alpha } ;
 
 ident           = ident_char , { ident_char } ;
-ident_alpha     = letter , { ident_char } ;   (* evita colisão com +50ms, #123, %50 *)
+ident_alpha     = letter , { ident_char } ;   (* avoids collision with +50ms, #123, %50 *)
 ident_char      = letter | digit | "_" | "-" ;
 letter          = "A".."Z" | "a".."z" | "À".."Ö" | "Ø".."ö" | "ø".."ÿ" ;
 digit           = "0".."9" ;
 wsp             = ( " " | "\t" ) , { " " | "\t" } ;
 
-content         = ? texto não vazio (exclui meta_tokens finais e " -> action" final) ? ;
-action          = ? texto não vazio até o fim da linha ? ;
+content         = ? non-empty text (excludes trailing meta_tokens and trailing " -> action") ? ;
+action          = ? non-empty text until end of line ? ;
 ```
 
 ---
 
-## 5. Algoritmo de Parsing Determinístico (4 Fases)
+## 5. Deterministic Parsing Algorithm (4 Phases)
 
-Para garantir zero ambiguidade mesmo com texto livre contendo `>`, `->`, `=>`, URLs (`https://...`), `#123` ou `+50ms`, o parser executa 4 fases em ordem estrita:
+To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs (`https://...`), `#123`, or `+50ms`, the parser runs 4 phases in strict order:
 
-1. **Fase 1 — Cabeçalho ancorado (`^`)**:
-   Extrai opcionalmente `list_prefix`, `[status]` e `@scope`, exigindo o primeiro `>` seguido de espaço. Tudo após esse `>` forma `body`.
+1. **Phase 1 — Anchored header (`^`)**:
+   Optionally extracts `list_prefix`, `[status]`, and `@scope`, requiring the first `>` followed by a space. Everything after that `>` forms `body`.
    ```regex
    ^\s*(?:[-*]\s+)?(?:\[(?P<status>[ ~!x-])\]\s+)?(?:@(?P<scope>[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+(?:/[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)*)\s+)?\>\s+(?P<body>.+?)\s*$
    ```
-2. **Fase 2 — Split no último ` -> `**:
-   Usa match guloso à esquerda para isolar apenas a seta final ` -> <action>`, preservando expressões como `a -> b` ou `x => x + 1` dentro de `content`.
+2. **Phase 2 — Split on the last ` -> `**:
+   Uses a greedy left-hand match to isolate only the final ` -> <action>` arrow, preserving expressions like `a -> b` or `x => x + 1` inside `content`.
    ```regex
    ^(?P<main>.+)\s+->\s+(?P<action>.+)$
    ```
-3. **Fase 3 — Consumo de metadados da direita para a esquerda**:
-   Divide `main` por espaços em tokens e remove da direita para a esquerda enquanto o último token casar com `priority`, `due_date`, `sem_type`, `location` ou `tag`. Para imediatamente ao encontrar a primeira palavra comum do conteúdo.
-4. **Fase 4 — Classificação**:
+3. **Phase 3 — Right-to-left metadata consumption**:
+   Splits `main` by whitespace into tokens and pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. Stops immediately upon encountering the first ordinary content word.
+4. **Phase 4 — Classification**:
    - `status != nil` → `kind = "task"`
    - `status == nil` → `kind = "note"`
 
 ---
 
-## 6. Unificação: Tarefa vs. Nota
+## 6. Unification: Task vs. Note
 
-| Aspecto | Tarefa (`[status]` presente) | Nota / Log (`[status]` ausente) |
+| Aspect | Task (`[status]` present) | Note / Log (`[status]` absent) |
 | :--- | :--- | :--- |
-| **Forma mínima** | `- [ ] > Revisar cache` | `> Cache TTL é 5m` (ou `- > Cache TTL é 5m`) |
-| **Com escopo** | `- [ ] @trabalho/bope > Revisar cache` | `@trabalho/bope > Cache TTL é 5m` |
-| **Separador** | `>` | `>` |
-| **Metadados** | `p0..p3`, `%tipo`, `+local`, `d:YYYY-MM-DD`, `#tag` | `p0..p3`, `%tipo`, `+local`, `d:YYYY-MM-DD`, `#tag` |
-| **Desdobramento** | `-> <critério de pronto / próximo passo>` | `-> <ação derivada>` |
-| **Saída do parser** | `kind = "task"`, `status ∈ {" ","~","!","x","-"}` | `kind = "note"`, `status = nil` |
+| **Minimal form** | `- [ ] > Review cache` | `> Cache TTL is 5m` (or `- > Cache TTL is 5m`) |
+| **With scope** | `- [ ] @work/bope > Review cache` | `@work/bope > Cache TTL is 5m` |
+| **Separator** | `>` | `>` |
+| **Metadata** | `p0..p3`, `%type`, `+location`, `d:YYYY-MM-DD`, `#tag` | `p0..p3`, `%type`, `+location`, `d:YYYY-MM-DD`, `#tag` |
+| **Follow-up** | `-> <definition of done / next step>` | `-> <derived action>` |
+| **Parser output** | `kind = "task"`, `status ∈ {" ","~","!","x","-"}` | `kind = "note"`, `status = nil` |
 
 ---
 
-## 7. Implementação de Referência (Space Lua — SilverBullet)
+## 7. Reference Implementation (Space Lua — SilverBullet)
 
 ```lua
 local function semJournal(line)
   if not line or type(line) ~= "string" then return nil end
 
-  -- Fase 1: Cabeçalho ancorado (list_prefix?, [status]?, @scope?, > obrigatório)
+  -- Phase 1: Anchored header (list_prefix?, [status]?, @scope?, required >)
   local rest = line:match("^%s*[-*]?%s*(.+)$")
   if not rest then return nil end
 
@@ -170,11 +170,11 @@ local function semJournal(line)
   if not body then return nil end
   body = body:gsub("%s+$", "")
 
-  -- Fase 2: Split no último " -> "
+  -- Phase 2: Split on the last " -> "
   local main, action = body:match("^(.+)%s+%->%s+(.+)$")
   main = main or body
 
-  -- Fase 3: Consumo da direita para a esquerda (ordem livre, anti-colisão)
+  -- Phase 3: Right-to-left consumption (free order, anti-collision)
   local tokens = {}
   for tok in main:gmatch("%S+") do
     tokens[#tokens + 1] = tok
@@ -235,7 +235,7 @@ local function semJournal(line)
   local content = table.concat(tokens, " ")
   if content == "" then return nil end
 
-  -- Fase 4: Classificação
+  -- Phase 4: Classification
   return {
     kind = status and "task" or "note",
     status = status,
@@ -253,18 +253,18 @@ end
 
 ---
 
-## 8. Consultas Rápidas (`ripgrep` & Obsidian)
+## 8. Quick Queries (`ripgrep` & Obsidian)
 
 ```bash
-# Todas as tarefas ativas ([ ], [~], [!])
+# All active tasks ([ ], [~], [!])
 rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+(?:@\S+\s+)?>\s+'
 
-# Todas as entradas de um escopo hierárquico (@trabalho/lend...)
-rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?@trabalho/lend\S*\s+>'
+# All entries for a hierarchical scope (@work/lend...)
+rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?@work/lend\S*\s+>'
 
-# Tarefas críticas/altas (p0 ou p1) com prazo
+# Critical/high priority tasks (p0 or p1) with a due date
 rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+.*\bp[01]\b.*\bd:\d{4}-\d{2}-\d{2}\b'
 
-# Notas com %decisão ou %insight
-rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:decisão|decisao|insight)\b'
+# Notes with %decision or %insight
+rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:decision|insight)\b'
 ```

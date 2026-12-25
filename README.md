@@ -1,68 +1,68 @@
 # Semantic Journal (`Sem Journal`)
 
-O **Semantic Journal** é uma alternativa direta e sem atrito ao **Bullet Journal** tradicional: uma DSL (linguagem de domínio específico) em linha única para captura rápida em texto plano (`.md`), legível por humanos e determinística para parsers.
+**Semantic Journal** is a direct, frictionless alternative to the traditional **Bullet Journal**: a single-line DSL (domain-specific language) for fast capture in plain text (`.md`), human-readable and deterministic for parsers.
 
-Seu objetivo principal é unir a naturalidade da **escrita manual** (no papel ou em notas soltas) à portabilidade de um **dump fiel em Markdown** e ao processamento estruturado por **softwares, editores e scripts** — tudo com zero *lock-in*.
+Its primary goal is to combine the natural flow of **manual writing** (on paper or in quick notes) with the portability of a **faithful Markdown dump** and structured processing by **software, editors, and scripts** — all with zero *lock-in*.
 
-- **Versão:** `1.0.0`
-- **Data:** `2026-12-25`
-- **Autor:** Erick Duarte (`erickod@gmail.com`)
-- **Licença:** CC BY 4.0
+- **Version:** `1.0.0`
+- **Date:** `2026-12-25`
+- **Author:** Erick Duarte (`erickod@gmail.com`)
+- **License:** CC BY 4.0
 
 ---
 
-## Visão Geral
+## Overview
 
-O **Semantic Journal** unifica **notas** e **tarefas** na mesma gramática e com o mesmo separador (`>`). Basta `> <conteúdo>` para formar uma entrada válida; estado, escopo, metadados e ação derivada são opcionais.
+**Semantic Journal** unifies **notes** and **tasks** under the same grammar and the same separator (`>`). `> <content>` alone is enough for a valid entry; status, scope, metadata, and derived action are all optional.
 
 ```text
-[list_prefix]? [status]? @escopo[/projeto]? > <conteúdo> [metadados...] [-> <ação>]?
+[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]?
 ```
 
-### Exemplos Rápidos
+### Quick Examples
 
 ```markdown
-> Ideia rápida sobre invalidação de cache
+> Quick idea about cache invalidation
 
-- > Nota em lista sem visual de blockquote
+- > List note without blockquote styling
 
-@estudos/arquitetura > Latency > 100ms em p99 %insight +reuniao #perf -> Medir impacto no gateway
+@studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
 
-- [ ] @trabalho/lend/bope > Refatorar auth p1 +reuniao d:2026-12-30 #arquitetura -> Abrir PR
+- [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
 
-[ ] @pessoal/casa > Comprar filtro de água p2 -> Instalar na cozinha
+[ ] @personal/home > Buy water filter p2 -> Install in the kitchen
 ```
 
 ---
 
-## Tokens e Estados
+## Tokens and States
 
-| Token | Papel | Obrigatório | Formatos / Valores |
+| Token | Role | Required | Formats / Values |
 | :--- | :--- | :---: | :--- |
-| `- ` / `* ` | Prefixo de lista Markdown | Não | `- ` ou `* ` no início da linha |
-| `[status]` | Estado da tarefa (ausente = **Nota**) | Não | `[ ]` aberta, `[~]` fazendo, `[!]` bloqueada, `[x]` feita, `[-]` cancelada |
-| `@escopo` | Hierarquia de contexto e projeto | Não | `@ctx1/ctx2/Projeto` |
-| `>` | Separador único de entrada | **Sim** | `>` seguido de espaço |
-| `p0`..`p3` | Prioridade | Não | `p0` (crítica) até `p3` (baixa) |
-| `%tipo` | Qualificador semântico | Não | `%insight`, `%decisão`, `%risco`, `%dúvida`, `%aprendizado` |
-| `+local` | Local de contexto | Não | `+reuniao`, `+casa`, `+terminal` |
-| `d:data` | Data ou prazo | Não | `d:YYYY-MM-DD` |
-| `#tag` | Tag transversal (aceita subtags) | Não | `#perf`, `#infra/k8s` |
-| `-> ação` | Próximo passo / resultado esperado | Não | ` -> <texto até o fim da linha>` |
+| `- ` / `* ` | Markdown list prefix | No | `- ` or `* ` at the start of the line |
+| `[status]` | Task state (absent = **Note**) | No | `[ ]` open, `[~]` doing, `[!]` blocked, `[x]` done, `[-]` canceled |
+| `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` |
+| `>` | Single entry separator | **Yes** | `>` followed by a space |
+| `p0`..`p3` | Priority | No | `p0` (critical) through `p3` (low) |
+| `%type` | Semantic qualifier | No | `%insight`, `%decision`, `%risk`, `%question`, `%learning` |
+| `+location` | Context location | No | `+meeting`, `+home`, `+terminal` |
+| `d:date` | Date or due date | No | `d:YYYY-MM-DD` |
+| `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` |
+| `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` |
 
 ---
 
-## Estrutura do Repositório
+## Repository Structure
 
-- [`specification.md`](./specification.md) — Especificação formal completa: princípios de design, tabela anti-colisão, gramática EBNF, algoritmo determinístico em 4 fases, implementação Space Lua e consultas `ripgrep`.
-- [`examples.md`](./examples.md) — Catálogo de exemplos práticos, casos de borda anti-colisão e modelo de diário em Markdown.
-- [`coding/`](./coding/index.md) — Índice técnico das implementações de referência (`Lua` e `Python`), esquema de saída e suítes de teste.
+- [`specification.md`](./specification.md) — Full formal specification: design principles, anti-collision table, EBNF grammar, 4-phase deterministic algorithm, Space Lua implementation, and `ripgrep` queries.
+- [`examples.md`](./examples.md) — Practical examples catalog, anti-collision edge cases, and a Markdown daily journal template.
+- [`coding/`](./coding/index.md) — Technical index of reference implementations (`Lua` and `Python`), output schema, and test suites.
 
 ---
 
-## Compatibilidade
+## Compatibility
 
-- **Markdown puro / CLI:** Funciona com qualquer editor de texto e ferramentas como `ripgrep` (`rg`).
+- **Plain Markdown / CLI:** Works with any text editor and tools like `ripgrep` (`rg`).
 - **Obsidian / SilverBullet:**
-  - Use `- [ ] ...` para renderizar checkboxes clicáveis.
-  - Use `- > ...` para renderizar notas em lista comum em vez de blockquote (`> ...`).
+  - Use `- [ ] ...` to render clickable checkboxes.
+  - Use `- > ...` to render notes as a plain list instead of a blockquote (`> ...`).

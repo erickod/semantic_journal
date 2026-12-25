@@ -1,114 +1,114 @@
-# Semantic Journal — Exemplos Práticos
+# Semantic Journal — Practical Examples
 
-Este documento reúne exemplos de uso da DSL definidos na [especificação formal](./specification.md), cobrindo formas mínimas, metadados, casos anti-colisão e um modelo de página diária.
-
----
-
-## 1. Notas (`kind = "note"`)
-
-Quando `[status]` está ausente, a entrada é classificada como **nota**.
-
-```markdown
-> Ideia rápida sobre invalidação de cache
-- > Nota em lista sem visual de blockquote
-* > Nota em lista usando asterisco
-@trabalho/bope > Cache TTL padrão é 5m
-@estudos/arquitetura > Latency > 100ms em p99 %insight +reuniao #perf -> Medir impacto no gateway
-```
+This document collects usage examples of the DSL defined in the [formal specification](./specification.md), covering minimal forms, metadata, anti-collision edge cases, and a daily page template.
 
 ---
 
-## 2. Tarefas (`kind = "task"`)
+## 1. Notes (`kind = "note"`)
 
-Quando `[status]` está presente no cabeçalho, a entrada é classificada como **tarefa**.
-
-### Estados disponíveis
+When `[status]` is absent, the entry is classified as a **note**.
 
 ```markdown
-- [ ] @trabalho/lend/bope > Refatorar auth p1 +reuniao d:2026-12-30 #arquitetura -> Abrir PR
-- [~] @trabalho/lend/bope > Investigar timeout no worker p0 #infra/k8s
-- [!] @trabalho/lend/bope > Publicar release v2.1 d:2026-12-28 -> Aguardando aprovação de segurança
-- [x] @pessoal/casa > Trocar lâmpada da sala +casa
-- [-] @estudos/rust > Ler capítulo sobre macros -> Adiado para o próximo trimestre
-```
-
-### Modo ultra-rápido (sem prefixo de lista)
-
-```markdown
-[ ] @pessoal/casa > Comprar filtro de água p2 -> Instalar na cozinha
-[~] > Revisar anotações da reunião
+> Quick idea about cache invalidation
+- > List note without blockquote styling
+* > List note using an asterisk
+@work/bope > Default cache TTL is 5m
+@studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
 ```
 
 ---
 
-## 3. Metadados em Ordem Livre
+## 2. Tasks (`kind = "task"`)
 
-Todos os tokens de metadados após o `<conteúdo>` podem aparecer em qualquer ordem:
+When `[status]` is present in the header, the entry is classified as a **task**.
+
+### Available states
 
 ```markdown
-- [ ] @produto/api > Padronizar códigos de erro #backend p1 d:2026-12-31 +terminal %decisao -> Documentar no OpenAPI
-- [ ] @produto/api > Padronizar códigos de erro +terminal d:2026-12-31 %decisao p1 #backend -> Documentar no OpenAPI
+- [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
+- [~] @work/lend/bope > Investigate worker timeout p0 #infra/k8s
+- [!] @work/lend/bope > Publish release v2.1 d:2026-12-28 -> Waiting for security sign-off
+- [x] @personal/home > Replace living room light bulb +home
+- [-] @studies/rust > Read chapter on macros -> Deferred to next quarter
 ```
 
-Ambas as linhas produzem exatamente os mesmos campos estruturados no parser:
+### Ultra-fast mode (without list prefix)
+
+```markdown
+[ ] @personal/home > Buy water filter p2 -> Install in the kitchen
+[~] > Review meeting notes
+```
+
+---
+
+## 3. Free-Order Metadata
+
+All metadata tokens after `<content>` can appear in any order:
+
+```markdown
+- [ ] @product/api > Standardize error codes #backend p1 d:2026-12-31 +terminal %decision -> Document in OpenAPI
+- [ ] @product/api > Standardize error codes +terminal d:2026-12-31 %decision p1 #backend -> Document in OpenAPI
+```
+
+Both lines produce the exact same structured fields in the parser:
 - `priority`: `"p1"`
 - `due`: `"2026-12-31"`
 - `location`: `"terminal"`
-- `sem_types`: `["decisao"]`
+- `sem_types`: `["decision"]`
 - `tags`: `["backend"]`
-- `action`: `"Documentar no OpenAPI"`
+- `action`: `"Document in OpenAPI"`
 
 ---
 
-## 4. Proteção Anti-Colisão (Casos de Borda)
+## 4. Anti-Collision Protection (Edge Cases)
 
-O parser em 4 fases garante que símbolos semelhantes dentro do texto livre não sejam interpretados como delimitadores ou metadados.
+The 4-phase parser ensures that similar symbols inside free text are not interpreted as delimiters or metadata.
 
 ```markdown
-# ">" no meio do texto não divide o cabeçalho
-@infra > Latência > 100ms e throughput > 5k req/s %risco
+# ">" in the middle of text does not split the header
+@infra > Latency > 100ms and throughput > 5k req/s %risk
 
-# "->" e "=>" no meio do texto são preservados; apenas o último " -> " separa a ação
-> Fluxo A -> B e função x => x + 1 -> Validar diagrama final
+# "->" and "=>" in the middle of text are preserved; only the last " -> " splits the action
+> Flow A -> B and function x => x + 1 -> Validate final diagram
 
-# Valores numéricos após %, +, # ou prioridade >= p4 permanecem no conteúdo
-> CPU subiu +50ms e atingiu 100% no shard #123 com perfil p4 %insight
+# Numeric values after %, +, # or priority >= p4 stay in content
+> CPU spiked +50ms and hit 100% on shard #123 with profile p4 %insight
 
-# @menção no corpo não altera o escopo
-- [ ] @trabalho/docs > Alinhar revisão com @maria e @joao d:2026-12-29
+# @mention in the body does not override the scope
+- [ ] @work/docs > Align review with @maria and @john d:2026-12-29
 ```
 
 ---
 
-## 5. Exemplo de Página Diária (`2026-12-25.md`)
+## 5. Daily Page Example (`2026-12-25.md`)
 
 ```markdown
 # 2026-12-25
 
-## Captura Rápida
+## Quick Capture
 
-- [~] @trabalho/bope > Finalizar migração do parser p0 +terminal d:2026-12-25 #parser -> Rodar suíte de testes
-- > @time comentou que o endpoint antigo será desligado em janeiro %risco #api
-- [ ] @trabalho/bope > Escrever guia de onboarding d:2026-12-27 #docs -> Revisar com o time
-> Usar SQLite em WAL mode reduz contenção de escrita em 4x %aprendizado #db/sqlite
-- [!] @pessoal/financas > Renovar seguro residencial p1 d:2026-12-28 -> Aguardando cotação da corretora
-- [x] @pessoal/casa > Organizar mesa de trabalho +casa
+- [~] @work/bope > Finish parser migration p0 +terminal d:2026-12-25 #parser -> Run test suite
+- > @team mentioned the legacy endpoint will be retired in January %risk #api
+- [ ] @work/bope > Write onboarding guide d:2026-12-27 #docs -> Review with the team
+> Using SQLite in WAL mode reduces write contention by 4x %learning #db/sqlite
+- [!] @personal/finance > Renew home insurance p1 d:2026-12-28 -> Waiting for broker quote
+- [x] @personal/home > Organize desk setup +home
 ```
 
 ---
 
-## 6. Consultas Rápidas com `ripgrep`
+## 6. Quick Queries with `ripgrep`
 
 ```bash
-# Todas as tarefas ativas ([ ], [~], [!])
+# All active tasks ([ ], [~], [!])
 rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+(?:@\S+\s+)?>\s+' examples.md
 
-# Todas as entradas do escopo @trabalho/bope
-rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?@trabalho/bope\S*\s+>' examples.md
+# All entries for the @work/bope scope
+rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?@work/bope\S*\s+>' examples.md
 
-# Tarefas críticas/altas (p0 ou p1) com prazo
+# Critical/high priority tasks (p0 or p1) with a due date
 rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+.*\bp[01]\b.*\bd:\d{4}-\d{2}-\d{2}\b' examples.md
 
-# Notas com %risco ou %aprendizado
-rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:risco|aprendizado)\b' examples.md
+# Notes with %risk or %learning
+rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:risk|learning)\b' examples.md
 ```
