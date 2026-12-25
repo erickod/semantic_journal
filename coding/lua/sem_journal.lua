@@ -30,12 +30,26 @@ local function semJournal(line)
 
   -- Phase 3: Right-to-left consumption (free order, anti-collision)
   local tokens = {}
-  for tok in main:gmatch("%S+") do
-    tokens[#tokens + 1] = tok
+  local i, len = 1, #main
+  while i <= len do
+    local s, e = main:find("^%s+", i)
+    if s then
+      i = e + 1
+    else
+      local ks, ke = main:find("^%%[A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*%([^%)]*%)", i)
+      if ks then
+        tokens[#tokens + 1] = main:sub(ks, ke)
+        i = ke + 1
+      else
+        local ws, we = main:find("^%S+", i)
+        tokens[#tokens + 1] = main:sub(ws, we)
+        i = we + 1
+      end
+    end
   end
 
   local priority, due, location
-  local sem_types, tags = {}, {}
+  local sem_types, sem_values, tags = {}, {}, {}
 
   while #tokens > 0 do
     local t = tokens[#tokens]
@@ -56,9 +70,15 @@ local function semJournal(line)
     end
 
     if not matched then
-      local st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
+      local st, sv = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)%(([^%)]*)%)$")
+      if not st then
+        st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
+      end
       if st then
         table.insert(sem_types, 1, st)
+        if sv ~= nil then
+          sem_values[st] = sv
+        end
         matched = true
       end
     end
@@ -97,6 +117,7 @@ local function semJournal(line)
     content = content,
     priority = priority,
     sem_types = sem_types,
+    sem_values = sem_values,
     location = location,
     due = due,
     tags = tags,

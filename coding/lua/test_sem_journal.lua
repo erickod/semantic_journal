@@ -90,7 +90,17 @@ local doc_no_colon = sem_journal.parse_document(table.concat({
 assert_eq(#doc_no_colon, 2, "doc_no_colon.roots")
 assert_eq(#doc_no_colon[1].children, 0, "doc_no_colon.children")
 
--- 7. Invalid lines
+-- 7. Semantic key(value) with spaces
+local r7 = parse("- [ ] @work/bope > Refactor auth %decision(testing) %why(goal defined last year) p1 #arch")
+assert(r7 ~= nil, "r7 nil")
+assert_eq(r7.content, "Refactor auth", "r7.content")
+assert_eq(r7.priority, "p1", "r7.priority")
+assert_list_eq(r7.sem_types, { "decision", "why" }, "r7.sem_types")
+assert_eq(r7.sem_values.decision, "testing", "r7.sem_values.decision")
+assert_eq(r7.sem_values.why, "goal defined last year", "r7.sem_values.why")
+assert_list_eq(r7.tags, { "arch" }, "r7.tags")
+
+-- 8. Invalid lines
 assert_eq(parse("Plain text without separator"), nil, "invalid.plain")
 assert_eq(parse("-> arrow without list space"), nil, "invalid.arrow_prefix")
 assert_eq(parse("-foo > missing space after dash"), nil, "invalid.dash_no_space")
