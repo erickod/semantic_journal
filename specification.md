@@ -10,7 +10,7 @@ email: erickod@gmail.com
 license: CC BY 4.0
 ---
 
-Uma DSL (linguagem de domínio específico) em linha única, pensada para captura rápida em texto plano (`.md`) com zero *lock-in*, legível por humanos e determinística para parsers**.
+O **Semantic Journal** é uma alternativa prática ao **Bullet Journal**: uma DSL (linguagem de domínio específico) em linha única para captura rápida em texto plano (`.md`), legível por humanos e determinística para parsers. Seu objetivo principal é preservar a agilidade da **escrita manual** com transição imediata para **dumps em Markdown** ou integração com **softwares e scripts**, mantendo zero *lock-in*.
 
 ---
 

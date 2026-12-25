@@ -1,6 +1,8 @@
 # Semantic Journal (`Sem Journal`)
 
-Uma DSL (linguagem de domínio específico) em linha única, pensada para captura rápida em texto plano (`.md`) com zero *lock-in*, legível por humanos e determinística para parsers.
+O **Semantic Journal** é uma alternativa direta e sem atrito ao **Bullet Journal** tradicional: uma DSL (linguagem de domínio específico) em linha única para captura rápida em texto plano (`.md`), legível por humanos e determinística para parsers.
+
+Seu objetivo principal é unir a naturalidade da **escrita manual** (no papel ou em notas soltas) à portabilidade de um **dump fiel em Markdown** e ao processamento estruturado por **softwares, editores e scripts** — tudo com zero *lock-in*.
 
 - **Versão:** `1.0.0`
 - **Data:** `2026-12-25`
