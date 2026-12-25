@@ -18,6 +18,12 @@ local function semJournal(line)
   if not body then return nil end
   body = body:gsub("%s+$", "")
 
+  local has_sublines = false
+  if body:match("%s+:$") then
+    body = body:gsub("%s+:$", "")
+    has_sublines = true
+  end
+
   -- Phase 2: Split on the last " -> "
   local main, action = body:match("^(.+)%s+%->%s+(.+)$")
   main = main or body
@@ -95,9 +101,46 @@ local function semJournal(line)
     due = due,
     tags = tags,
     action = action,
+    has_sublines = has_sublines,
   }
+end
+
+local function parseDocument(text)
+  if not text or type(text) ~= "string" then return {} end
+
+  local roots = {}
+  local stack = {}
+
+  for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+    local entry = semJournal(line)
+    if entry then
+      entry.children = {}
+      local indent = #(line:match("^(%s*)") or "")
+
+      while #stack > 0 and (stack[#stack].indent >= indent or not stack[#stack].entry.has_sublines) do
+        stack[#stack] = nil
+      end
+
+      if #stack > 0 then
+        local parent = stack[#stack].entry
+        if not entry.scope and parent.scope then
+          entry.scope = parent.scope
+        end
+        parent.children[#parent.children + 1] = entry
+      else
+        roots[#roots + 1] = entry
+      end
+
+      stack[#stack + 1] = { indent = indent, entry = entry }
+    else
+      stack = {}
+    end
+  end
+
+  return roots
 end
 
 return {
   parse = semJournal,
+  parse_document = parseDocument,
 }

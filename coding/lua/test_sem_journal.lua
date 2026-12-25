@@ -62,7 +62,28 @@ assert_eq(r5.location, nil, "r5.location")
 assert_list_eq(r5.tags, {}, "r5.tags")
 assert_eq(r5.action, "Validate", "r5.action")
 
--- 6. Invalid lines
+-- 6. Subline opener " :" and document tree
+local r6 = parse("- [ ] @work/bope > Refactor auth p1 #arch :")
+assert(r6 ~= nil, "r6 nil")
+assert_eq(r6.has_sublines, true, "r6.has_sublines")
+assert_list_eq(r6.tags, { "arch" }, "r6.tags")
+
+local doc = sem_journal.parse_document(table.concat({
+  "- [ ] @work/bope > Refactor auth p1 #arch :",
+  "  - > Use short-lived JWT %decision",
+  "  - [ ] > Update unit tests p2 :",
+  "    - > Mock token clock %insight",
+  "  - [ ] @work/docs > Update runbook p3",
+}, "\n"))
+assert_eq(#doc, 1, "doc.roots")
+assert_eq(#doc[1].children, 3, "doc.children")
+assert_eq(doc[1].children[1].scope, "work/bope", "doc.inherit_scope_1")
+assert_eq(doc[1].children[2].has_sublines, true, "doc.nested_has_sublines")
+assert_eq(#doc[1].children[2].children, 1, "doc.nested_children")
+assert_eq(doc[1].children[2].children[1].scope, "work/bope", "doc.inherit_scope_2")
+assert_eq(doc[1].children[3].scope, "work/docs", "doc.override_scope")
+
+-- 7. Invalid lines
 assert_eq(parse("Plain text without separator"), nil, "invalid.plain")
 assert_eq(parse(">   "), nil, "invalid.empty_body")
 assert_eq(parse(nil), nil, "invalid.nil")
