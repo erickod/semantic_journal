@@ -1,4 +1,4 @@
-"""Parser determinístico em 4 fases para a Semantic Journal DSL (v1.0.0)."""
+"""4-phase deterministic parser for the Semantic Journal DSL (v1.0.0)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ _TAG_RE = re.compile(rf"^#({_IDENT_ALPHA}(?:/{_IDENT_ALPHA})*)$")
 
 @dataclass(frozen=True)
 class JournalEntry:
-    """Representação estruturada de uma entrada Semantic Journal."""
+    """Structured representation of a Semantic Journal entry."""
 
     kind: Literal["task", "note"]
     status: str | None
@@ -40,11 +40,11 @@ class JournalEntry:
 
 
 def parse_entry(line: str | None) -> JournalEntry | None:
-    """Executa o parsing determinístico em 4 fases sobre uma linha."""
+    """Run the 4-phase deterministic parser on a single line."""
     if not isinstance(line, str):
         return None
 
-    # Fase 1: Cabeçalho ancorado (^)
+    # Phase 1: Anchored header (^)
     m1 = _PHASE1_RE.match(line)
     if not m1:
         return None
@@ -53,7 +53,7 @@ def parse_entry(line: str | None) -> JournalEntry | None:
     scope = m1.group("scope")
     body = m1.group("body")
 
-    # Fase 2: Split no último " -> "
+    # Phase 2: Split on the last " -> "
     m2 = _PHASE2_RE.match(body)
     if m2:
         main = m2.group("main")
@@ -62,7 +62,7 @@ def parse_entry(line: str | None) -> JournalEntry | None:
         main = body
         action = None
 
-    # Fase 3: Consumo de metadados da direita para a esquerda
+    # Phase 3: Right-to-left metadata consumption
     tokens = main.split()
     priority: str | None = None
     due: str | None = None
@@ -92,7 +92,7 @@ def parse_entry(line: str | None) -> JournalEntry | None:
     if not content:
         return None
 
-    # Fase 4: Classificação
+    # Phase 4: Classification
     return JournalEntry(
         kind="task" if status is not None else "note",
         status=status,
