@@ -132,6 +132,20 @@ class TestSemJournalParser(unittest.TestCase):
         assert entry is not None
         self.assertFalse(entry.has_sublines)
 
+    def test_semantic_key_with_parenthesized_value(self) -> None:
+        entry = parse_entry(
+            "- [ ] @work/bope > Refactor auth %decision(testing) %why(goal defined last year) p1 #arch"
+        )
+        assert entry is not None
+        self.assertEqual(entry.content, "Refactor auth")
+        self.assertEqual(entry.priority, "p1")
+        self.assertEqual(entry.sem_types, ["decision", "why"])
+        self.assertEqual(
+            entry.sem_values,
+            {"decision": "testing", "why": "goal defined last year"},
+        )
+        self.assertEqual(entry.tags, ["arch"])
+
     def test_invalid_lines(self) -> None:
         for bad in (
             "",

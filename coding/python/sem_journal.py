@@ -1,4 +1,4 @@
-"""4-phase deterministic parser for the Semantic Journal DSL (v1.1.0)."""
+"""4-phase deterministic parser for the Semantic Journal DSL (v1.0.0.draft)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ _PHASE2_RE = re.compile(r"^(?P<main>.+)\s+->\s+(?P<action>.+)$")
 _PRIORITY_RE = re.compile(r"^p([0-3])$")
 _DUE_RE = re.compile(r"^d:(\d{4}-\d{2}-\d{2})$")
 _IDENT_ALPHA = r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_-]*"
-_SEM_TYPE_RE = re.compile(rf"^%({_IDENT_ALPHA})$")
+_TOKEN_RE = re.compile(rf"%{_IDENT_ALPHA}\([^)]*\)|\S+")
+_SEM_TYPE_RE = re.compile(rf"^%({_IDENT_ALPHA})(?:\(([^)]*)\))?$")
 _LOCATION_RE = re.compile(rf"^\+({_IDENT_ALPHA})$")
 _TAG_RE = re.compile(rf"^#({_IDENT_ALPHA}(?:/{_IDENT_ALPHA})*)$")
 
@@ -33,6 +34,7 @@ class JournalEntry:
     content: str
     priority: str | None = None
     sem_types: list[str] = field(default_factory=list)
+    sem_values: dict[str, str] = field(default_factory=dict)
     location: str | None = None
     due: str | None = None
     tags: list[str] = field(default_factory=list)
@@ -70,11 +72,12 @@ def parse_entry(line: str | None) -> JournalEntry | None:
         action = None
 
     # Phase 3: Right-to-left metadata consumption
-    tokens = main.split()
+    tokens = _TOKEN_RE.findall(main)
     priority: str | None = None
     due: str | None = None
     location: str | None = None
     sem_types: list[str] = []
+    sem_values: dict[str, str] = {}
     tags: list[str] = []
 
     while tokens:
@@ -86,6 +89,8 @@ def parse_entry(line: str | None) -> JournalEntry | None:
             due = m.group(1)
         elif m := _SEM_TYPE_RE.match(tok):
             sem_types.insert(0, m.group(1))
+            if m.group(2) is not None:
+                sem_values[m.group(1)] = m.group(2)
         elif (m := _LOCATION_RE.match(tok)) and location is None:
             location = m.group(1)
         elif m := _TAG_RE.match(tok):
@@ -107,6 +112,7 @@ def parse_entry(line: str | None) -> JournalEntry | None:
         content=content,
         priority=priority,
         sem_types=sem_types,
+        sem_values=sem_values,
         location=location,
         due=due,
         tags=tags,
@@ -143,6 +149,7 @@ def parse_document(text: str | None) -> list[JournalEntry]:
                     content=entry.content,
                     priority=entry.priority,
                     sem_types=entry.sem_types,
+                    sem_values=entry.sem_values,
                     location=entry.location,
                     due=entry.due,
                     tags=entry.tags,
