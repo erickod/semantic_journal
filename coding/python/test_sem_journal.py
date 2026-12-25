@@ -116,6 +116,17 @@ class TestSemJournalParser(unittest.TestCase):
         self.assertEqual(root.children[1].children[0].scope, "work/bope")
         self.assertEqual(root.children[2].scope, "work/docs")
 
+        doc_no_colon = parse_document(
+            "\n".join(
+                [
+                    "- [ ] @work/bope > Parent without colon",
+                    "  - > Not attached because parent has no trailing colon",
+                ]
+            )
+        )
+        self.assertEqual(len(doc_no_colon), 2)
+        self.assertEqual(len(doc_no_colon[0].children), 0)
+
     def test_colon_in_url_or_time_not_subline(self) -> None:
         entry = parse_entry("> Check https://example.com at 14:30 d:2026-12-25")
         assert entry is not None

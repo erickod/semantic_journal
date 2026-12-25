@@ -83,6 +83,13 @@ assert_eq(#doc[1].children[2].children, 1, "doc.nested_children")
 assert_eq(doc[1].children[2].children[1].scope, "work/bope", "doc.inherit_scope_2")
 assert_eq(doc[1].children[3].scope, "work/docs", "doc.override_scope")
 
+local doc_no_colon = sem_journal.parse_document(table.concat({
+  "- [ ] @work/bope > Parent without colon",
+  "  - > Not attached because parent has no trailing colon",
+}, "\n"))
+assert_eq(#doc_no_colon, 2, "doc_no_colon.roots")
+assert_eq(#doc_no_colon[1].children, 0, "doc_no_colon.children")
+
 -- 7. Invalid lines
 assert_eq(parse("Plain text without separator"), nil, "invalid.plain")
 assert_eq(parse(">   "), nil, "invalid.empty_body")
