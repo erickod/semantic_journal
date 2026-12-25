@@ -80,7 +80,21 @@ The 4-phase parser ensures that similar symbols inside free text are not interpr
 
 ---
 
-## 5. Daily Page Example (`2026-12-25.md`)
+## 5. Multi-Task and Multi-Project Subline Blocks (` :`)
+
+End a parent entry with ` :` to open an indented subline block. Child entries inherit the parent's `@scope` when they omit their own, or can specify a different `@scope` for cross-project tasks:
+
+```markdown
+- [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture :
+  - > Decision: use short-lived JWT %decision
+  - [ ] > Update unit tests p2 -> Open PR
+    - > Mock token clock edge case %insight
+  - [ ] @work/docs > Update auth runbook p3 -> Share with team
+```
+
+---
+
+## 6. Daily Page Example (`2026-12-25.md`)
 
 ```markdown
 # 2026-12-25
@@ -97,7 +111,7 @@ The 4-phase parser ensures that similar symbols inside free text are not interpr
 
 ---
 
-## 6. Quick Queries with `ripgrep`
+## 7. Quick Queries with `ripgrep`
 
 ```bash
 # All active tasks ([ ], [~], [!])

@@ -3,7 +3,7 @@
 ---
 title: Semantic Journal
 mininal: Sem Journal
-version: 1.0.0
+version: 1.1.0
 date: "2026-12-25"
 author: Erick Duarte
 email: erickod@gmail.com
@@ -35,7 +35,7 @@ license: CC BY 4.0
 ## 2. Unified Format
 
 ```text
-[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]?
+[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]? [ :]?
 ```
 
 ### Canonical Forms
@@ -77,6 +77,7 @@ license: CC BY 4.0
 | `d:date` | Date or due date | No | `d:YYYY-MM-DD` | Explicit ISO date format |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored (`#123` stays in body text) |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` | Splits only on the **last** space-padded ` -> ` |
+| ` :` | Subline block opener | No | ` :` at the end of the line | Requires leading space (`\s+:$`); URLs, times (`14:30`), and `d:YYYY-MM-DD` are unaffected |
 
 > **Rendering tip for Obsidian / SilverBullet:**
 > - Use `- [ ] ...` when you want a clickable checkbox in the UI.
@@ -89,7 +90,7 @@ license: CC BY 4.0
 ```ebnf
 entry           = [ list_prefix ] , [ status , wsp ] , [ scope , wsp ] ,
                   ">" , wsp , content , { wsp , meta_token } ,
-                  [ wsp , "->" , wsp , action ] ;
+                  [ wsp , "->" , wsp , action ] , [ wsp , ":" ] ;
 
 list_prefix     = { " " | "\t" } , ( "-" | "*" ) , wsp ;
 status          = "[" , ( " " | "~" | "!" | "x" | "-" ) , "]" ;
@@ -120,7 +121,7 @@ action          = ? non-empty text until end of line ? ;
 To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs (`https://...`), `#123`, or `+50ms`, the parser runs 4 phases in strict order:
 
 1. **Phase 1 — Anchored header (`^`)**:
-   Optionally extracts `list_prefix`, `[status]`, and `@scope`, requiring the first `>` followed by a space. Everything after that `>` forms `body`.
+   Optionally extracts `list_prefix`, `[status]`, and `@scope`, requiring the first `>` followed by a space. Everything after that `>` forms `body`. If `body` ends with ` :` (`\s+:$`), strip it and set `has_sublines = true`.
    ```regex
    ^\s*(?:[-*]\s+)?(?:\[(?P<status>[ ~!x-])\]\s+)?(?:@(?P<scope>[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+(?:/[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)*)\s+)?\>\s+(?P<body>.+?)\s*$
    ```
@@ -169,6 +170,12 @@ local function semJournal(line)
   local body = scope and rest:match("^@[^%s>]+%s+>%s+(.+)$") or rest:match("^>%s+(.+)$")
   if not body then return nil end
   body = body:gsub("%s+$", "")
+
+  local has_sublines = false
+  if body:match("%s+:$") then
+    body = body:gsub("%s+:$", "")
+    has_sublines = true
+  end
 
   -- Phase 2: Split on the last " -> "
   local main, action = body:match("^(.+)%s+%->%s+(.+)$")
@@ -247,8 +254,19 @@ local function semJournal(line)
     due = due,
     tags = tags,
     action = action,
+    has_sublines = has_sublines,
   }
 end
+```
+
+### Multi-Line Subline Blocks (Multi-Task & Multi-Project)
+
+When a parent entry ends with ` :` (`has_sublines = true`), subsequent indented entries (`indent > parent.indent`) are attached to `parent.children`. If a child entry omits `@scope`, it inherits `parent.scope`:
+
+```markdown
+- [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture :
+  - > Decision: use short-lived JWT %decision
+  - [ ] > Update unit tests p2 -> Open PR
 ```
 
 ---

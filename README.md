@@ -4,7 +4,7 @@
 
 Its primary goal is to combine the natural flow of **manual writing** (on paper or in quick notes) with the portability of a **faithful Markdown dump** and structured processing by **software, editors, and scripts** — all with zero *lock-in*.
 
-- **Version:** `1.0.0`
+- **Version:** `1.1.0`
 - **Date:** `2026-12-25`
 - **Author:** Erick Duarte (`erickod@gmail.com`)
 - **License:** CC BY 4.0
@@ -16,7 +16,7 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 **Semantic Journal** unifies **notes** and **tasks** under the same grammar and the same separator (`>`). `> <content>` alone is enough for a valid entry; status, scope, metadata, and derived action are all optional.
 
 ```text
-[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]?
+[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]? [ :]?
 ```
 
 ### Quick Examples
@@ -29,6 +29,10 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 @studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
 
 - [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
+
+- [ ] @work/bope > Launch v1.1 p1 #release :
+  - > Freeze scope for subline blocks %decision
+  - [ ] > Update Lua and Python parsers p2 -> Run test suites
 
 [ ] @personal/home > Buy water filter p2 -> Install in the kitchen
 ```
@@ -49,6 +53,7 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 | `d:date` | Date or due date | No | `d:YYYY-MM-DD` |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` |
+| ` :` | Subline block opener | No | ` :` at the end of the line (with indented children below) |
 
 ---
 
