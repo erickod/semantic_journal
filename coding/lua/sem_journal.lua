@@ -49,7 +49,7 @@ local function semJournal(line)
   end
 
   local priority, due, location
-  local sem_types, sem_values, tags = {}, {}, {}
+  local sem_types, tags = {}, {}
 
   while #tokens > 0 do
     local t = tokens[#tokens]
@@ -75,10 +75,7 @@ local function semJournal(line)
         st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
       end
       if st then
-        table.insert(sem_types, 1, st)
-        if sv ~= nil then
-          sem_values[st] = sv
-        end
+        table.insert(sem_types, 1, { key = st, value = sv })
         matched = true
       end
     end
@@ -117,7 +114,6 @@ local function semJournal(line)
     content = content,
     priority = priority,
     sem_types = sem_types,
-    sem_values = sem_values,
     location = location,
     due = due,
     tags = tags,
