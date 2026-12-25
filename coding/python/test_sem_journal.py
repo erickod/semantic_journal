@@ -133,7 +133,15 @@ class TestSemJournalParser(unittest.TestCase):
         self.assertFalse(entry.has_sublines)
 
     def test_invalid_lines(self) -> None:
-        for bad in ("", "   ", "Plain text without separator", ">   ", None):
+        for bad in (
+            "",
+            "   ",
+            "Plain text without separator",
+            "-> arrow without list space",
+            "-foo > missing space after dash",
+            ">   ",
+            None,
+        ):
             self.assertIsNone(parse_entry(bad))
 
 
