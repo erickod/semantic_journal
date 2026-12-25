@@ -5,7 +5,7 @@ local function semJournal(line)
   if not line or type(line) ~= "string" then return nil end
 
   -- Phase 1: Anchored header (list_prefix?, [status]?, @scope?, required >)
-  local rest = line:match("^%s*[-*]?%s*(.+)$")
+  local rest = line:match("^%s*[-*]%s+(.+)$") or line:match("^%s*(.+)$")
   if not rest then return nil end
 
   local status = rest:match("^%[([ ~!x-])%]%s+")

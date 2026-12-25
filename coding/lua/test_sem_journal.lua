@@ -92,6 +92,8 @@ assert_eq(#doc_no_colon[1].children, 0, "doc_no_colon.children")
 
 -- 7. Invalid lines
 assert_eq(parse("Plain text without separator"), nil, "invalid.plain")
+assert_eq(parse("-> arrow without list space"), nil, "invalid.arrow_prefix")
+assert_eq(parse("-foo > missing space after dash"), nil, "invalid.dash_no_space")
 assert_eq(parse(">   "), nil, "invalid.empty_body")
 assert_eq(parse(nil), nil, "invalid.nil")
 
