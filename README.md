@@ -17,6 +17,7 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 
 ```text
 [list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]? [ :]?
+status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = note)
 ```
 
 ### Quick Examples

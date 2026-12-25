@@ -36,6 +36,7 @@ license: CC BY 4.0
 
 ```text
 [list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]? [ :]?
+status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = note)
 ```
 
 ### Canonical Forms
