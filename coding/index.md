@@ -39,6 +39,6 @@ All implementations produce the same logical structure:
   tags:         string[],
   action:       string | null,
   has_sublines: boolean,
-  children?:    Entry[]   // populated by parse_document / parseDocument
+  children?:    Entry[]   // populated by parse_document
 }
 ```

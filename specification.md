@@ -72,7 +72,7 @@ license: CC BY 4.0
 | `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` | Only in the header; `@mention` in body text is ignored |
 | `>` | Single entry separator | **Yes** | `>` followed by a space | Anchored to the header; `> 100ms` in body text does not split |
 | `p[0-3]` | Priority | No | `p0` (critical) through `p3` (low) | Only `0..3` in the trailing block (`p4+` stays in body text) |
-| `%type` | Semantic qualifier | No | `%insight`, `%decision`, `%risk`, `%question` | Letter-anchored (`100%` and `%50` stay in body text) |
+| `%type` | Semantic qualifier | No | `%insight`, `%decision`, `%risk`, `%question`, `%learning` | Letter-anchored (`100%` and `%50` stay in body text) |
 | `+location` | Context location | No | `+meeting`, `+home`, `+terminal` | Letter-anchored (`+50ms` stays in body text) |
 | `d:date` | Date or due date | No | `d:YYYY-MM-DD` | Explicit ISO date format |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored (`#123` stays in body text) |
@@ -169,7 +169,7 @@ local function semJournal(line)
   if not line or type(line) ~= "string" then return nil end
 
   -- Phase 1: Anchored header (list_prefix?, [status]?, @scope?, required >)
-  local rest = line:match("^%s*[-*]?%s*(.+)$")
+  local rest = line:match("^%s*[-*]%s+(.+)$") or line:match("^%s*(.+)$")
   if not rest then return nil end
 
   local status = rest:match("^%[([ ~!x-])%]%s+")
