@@ -1,7 +1,7 @@
 ---
 title: Semantic Journal
 minimal: Sem Journal
-version: 1.1.0
+version: 1.0.0.draft
 date: "2026-12-25"
 author: Erick Duarte
 email: erickod@gmail.com
@@ -22,7 +22,7 @@ license: CC BY 4.0
    - `@` exclusive for scope/project in the header.
    - `>` exclusive as the header separator.
    - `p0..p3` for priority (no Shift, no dead keys).
-   - `%type` for semantics (`%insight`, `%decision`, `%risk`, `%question`, `%learning`).
+   - `%type` or `%key(value)` for semantics (`%insight`, `%decision(testing)`, `%why(goal defined last year)`, `%risk`, `%question`, `%learning`).
    - `+location` for place (`+meeting`, `+home`, `+terminal`).
    - `d:YYYY-MM-DD` for date/due date.
    - `#tag` for cross-cutting tags.
@@ -72,7 +72,7 @@ license: CC BY 4.0
 | `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` | Only in the header; `@mention` in body text is ignored |
 | `>` | Single entry separator | **Yes** | `>` followed by a space | Anchored to the header; `> 100ms` in body text does not split |
 | `p[0-3]` | Priority | No | `p0` (critical) through `p3` (low) | Only `0..3` in the trailing block (`p4+` stays in body text) |
-| `%type` | Semantic qualifier | No | `%insight`, `%decision`, `%risk`, `%question`, `%learning` | Letter-anchored (`100%` and `%50` stay in body text) |
+| `%type` / `%key(val)` | Semantic qualifier | No | `%insight`, `%decision(testing)`, `%why(goal defined last year)` | Letter-anchored (`100%` and `%50` stay in body text); `(...)` delimits multi-word values |
 | `+location` | Context location | No | `+meeting`, `+home`, `+terminal` | Letter-anchored (`+50ms` stays in body text) |
 | `d:date` | Date or due date | No | `d:YYYY-MM-DD` | Explicit ISO date format |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored (`#123` stays in body text) |
@@ -109,7 +109,8 @@ scope           = "@" , ident , { "/" , ident } ;
 
 meta_token      = priority | sem_type | location | due_date | tag ;
 priority        = "p" , ( "0" | "1" | "2" | "3" ) ;
-sem_type        = "%" , ident_alpha ;
+sem_type        = "%" , ident_alpha , [ "(" , sem_value , ")" ] ;
+sem_value       = ? any characters except ")" ? ;
 location        = "+" , ident_alpha ;
 due_date        = "d:" , digit , digit , digit , digit , "-" , digit , digit , "-" , digit , digit ;
 tag             = "#" , ident_alpha , { "/" , ident_alpha } ;
@@ -142,7 +143,7 @@ To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs
    ^(?P<main>.+)\s+->\s+(?P<action>.+)$
    ```
 3. **Phase 3 — Right-to-left metadata consumption**:
-   Splits `main` by whitespace into tokens and pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. `priority`, `due_date`, and `location` are single-valued (at most one), whereas `sem_type` (`sem_types`) and `tag` (`tags`) are repeatable. Stops immediately upon encountering the first ordinary content word.
+   Tokenizes `main` by whitespace while keeping any `%key(value)` expression as a single atomic token, then pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. `priority`, `due_date`, and `location` are single-valued (at most one), whereas `sem_type` (`sem_types` / `sem_values`) and `tag` (`tags`) are repeatable. Stops immediately upon encountering the first ordinary content word.
 4. **Phase 4 — Classification**:
    - `status != nil` → `kind = "task"`
    - `status == nil` → `kind = "note"`
@@ -156,7 +157,7 @@ To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs
 | **Minimal form** | `- [ ] > Review cache` | `> Cache TTL is 5m` (or `- > Cache TTL is 5m`) |
 | **With scope** | `- [ ] @work/bope > Review cache` | `@work/bope > Cache TTL is 5m` |
 | **Separator** | `>` | `>` |
-| **Metadata** | `p0..p3`, `%type`, `+location`, `d:YYYY-MM-DD`, `#tag` | `p0..p3`, `%type`, `+location`, `d:YYYY-MM-DD`, `#tag` |
+| **Metadata** | `p0..p3`, `%type` / `%key(val)`, `+location`, `d:YYYY-MM-DD`, `#tag` | `p0..p3`, `%type` / `%key(val)`, `+location`, `d:YYYY-MM-DD`, `#tag` |
 | **Follow-up** | `-> <definition of done / next step>` | `-> <derived action>` |
 | **Parser output** | `kind = "task"`, `status ∈ {" ","~","!","x","-"}` | `kind = "note"`, `status = nil` |
 
@@ -194,12 +195,26 @@ local function semJournal(line)
 
   -- Phase 3: Right-to-left consumption (free order, anti-collision)
   local tokens = {}
-  for tok in main:gmatch("%S+") do
-    tokens[#tokens + 1] = tok
+  local i, len = 1, #main
+  while i <= len do
+    local s, e = main:find("^%s+", i)
+    if s then
+      i = e + 1
+    else
+      local ks, ke = main:find("^%%[A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*%([^%)]*%)", i)
+      if ks then
+        tokens[#tokens + 1] = main:sub(ks, ke)
+        i = ke + 1
+      else
+        local ws, we = main:find("^%S+", i)
+        tokens[#tokens + 1] = main:sub(ws, we)
+        i = we + 1
+      end
+    end
   end
 
   local priority, due, location
-  local sem_types, tags = {}, {}
+  local sem_types, sem_values, tags = {}, {}, {}
 
   while #tokens > 0 do
     local t = tokens[#tokens]
@@ -220,9 +235,15 @@ local function semJournal(line)
     end
 
     if not matched then
-      local st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
+      local st, sv = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)%(([^%)]*)%)$")
+      if not st then
+        st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
+      end
       if st then
         table.insert(sem_types, 1, st)
+        if sv ~= nil then
+          sem_values[st] = sv
+        end
         matched = true
       end
     end
@@ -261,6 +282,7 @@ local function semJournal(line)
     content = content,
     priority = priority,
     sem_types = sem_types,
+    sem_values = sem_values,
     location = location,
     due = due,
     tags = tags,

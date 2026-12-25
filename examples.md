@@ -85,7 +85,7 @@ The 4-phase parser ensures that similar symbols inside free text are not interpr
 End a parent entry with ` :` to open an indented subline block. Child entries inherit the parent's `@scope` when they omit their own, or can specify a different `@scope` for cross-project tasks:
 
 ```markdown
-- [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture :
+- [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture %decision(testing) %why(goal defined last year) :
   - > Decision: use short-lived JWT %decision
   - [ ] > Update unit tests p2 -> Open PR :
     - > Mock token clock edge case %insight

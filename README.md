@@ -4,7 +4,7 @@
 
 Its primary goal is to combine the natural flow of **manual writing** (on paper or in quick notes) with the portability of a **faithful Markdown dump** and structured processing by **software, editors, and scripts** — all with zero *lock-in*.
 
-- **Version:** `1.1.0`
+- **Version:** `1.0.0.draft`
 - **Date:** `2026-12-25`
 - **Author:** Erick Duarte (`erickod@gmail.com`)
 - **License:** CC BY 4.0
@@ -30,8 +30,8 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 
 - [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
 
-- [ ] @work/bope > Launch v1.1 p1 #release :
-  - > Freeze scope for subline blocks %decision
+- [ ] @work/bope > Launch v1.0.0.draft p1 #release :
+  - > Freeze scope for subline blocks %decision(keep single-line core)
   - [ ] > Update Lua and Python parsers p2 -> Run test suites
 
 [ ] @personal/home > Buy water filter p2 -> Install in the kitchen
@@ -48,7 +48,7 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 | `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` |
 | `>` | Single entry separator | **Yes** | `>` followed by a space |
 | `p0`..`p3` | Priority | No | `p0` (critical) through `p3` (low) |
-| `%type` | Semantic qualifier | No | `%insight`, `%decision`, `%risk`, `%question`, `%learning` |
+| `%type` / `%key(val)` | Semantic qualifier | No | `%insight`, `%decision(testing)`, `%why(goal defined last year)` |
 | `+location` | Context location | No | `+meeting`, `+home`, `+terminal` |
 | `d:date` | Date or due date | No | `d:YYYY-MM-DD` |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` |
