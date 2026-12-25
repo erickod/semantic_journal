@@ -1,10 +1,10 @@
---- Implementação de referência do parser Semantic Journal (Space Lua / Lua 5.1+).
---- Baseada diretamente na Seção 7 de specification.md.
+--- Reference implementation of the Semantic Journal parser (Space Lua / Lua 5.1+).
+--- Based directly on Section 7 of specification.md.
 
 local function semJournal(line)
   if not line or type(line) ~= "string" then return nil end
 
-  -- Fase 1: Cabeçalho ancorado (list_prefix?, [status]?, @scope?, > obrigatório)
+  -- Phase 1: Anchored header (list_prefix?, [status]?, @scope?, required >)
   local rest = line:match("^%s*[-*]?%s*(.+)$")
   if not rest then return nil end
 
@@ -18,11 +18,11 @@ local function semJournal(line)
   if not body then return nil end
   body = body:gsub("%s+$", "")
 
-  -- Fase 2: Split no último " -> "
+  -- Phase 2: Split on the last " -> "
   local main, action = body:match("^(.+)%s+%->%s+(.+)$")
   main = main or body
 
-  -- Fase 3: Consumo da direita para a esquerda (ordem livre, anti-colisão)
+  -- Phase 3: Right-to-left consumption (free order, anti-collision)
   local tokens = {}
   for tok in main:gmatch("%S+") do
     tokens[#tokens + 1] = tok
@@ -83,7 +83,7 @@ local function semJournal(line)
   local content = table.concat(tokens, " ")
   if content == "" then return nil end
 
-  -- Fase 4: Classificação
+  -- Phase 4: Classification
   return {
     kind = status and "task" or "note",
     status = status,
