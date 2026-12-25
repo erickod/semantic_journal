@@ -1,4 +1,4 @@
-"""4-phase deterministic parser for the Semantic Journal DSL (v1.0.0)."""
+"""4-phase deterministic parser for the Semantic Journal DSL (v1.1.0)."""
 
 from __future__ import annotations
 
@@ -37,6 +37,8 @@ class JournalEntry:
     due: str | None = None
     tags: list[str] = field(default_factory=list)
     action: str | None = None
+    has_sublines: bool = False
+    children: list[JournalEntry] = field(default_factory=list)
 
 
 def parse_entry(line: str | None) -> JournalEntry | None:
@@ -52,6 +54,11 @@ def parse_entry(line: str | None) -> JournalEntry | None:
     status = m1.group("status")
     scope = m1.group("scope")
     body = m1.group("body")
+
+    has_sublines = False
+    if re.search(r"\s+:$", body):
+        body = re.sub(r"\s+:$", "", body)
+        has_sublines = True
 
     # Phase 2: Split on the last " -> "
     m2 = _PHASE2_RE.match(body)
@@ -104,4 +111,48 @@ def parse_entry(line: str | None) -> JournalEntry | None:
         due=due,
         tags=tags,
         action=action,
+        has_sublines=has_sublines,
     )
+
+
+def parse_document(text: str | None) -> list[JournalEntry]:
+    """Parse a multi-line Markdown document into a tree of JournalEntry items."""
+    if not isinstance(text, str):
+        return []
+
+    roots: list[JournalEntry] = []
+    stack: list[tuple[int, JournalEntry]] = []
+
+    for line in text.splitlines():
+        entry = parse_entry(line)
+        if entry is None:
+            stack.clear()
+            continue
+
+        indent = len(line) - len(line.lstrip(" \t"))
+        while stack and (stack[-1][0] >= indent or not stack[-1][1].has_sublines):
+            stack.pop()
+
+        if stack:
+            parent = stack[-1][1]
+            if entry.scope is None and parent.scope is not None:
+                entry = JournalEntry(
+                    kind=entry.kind,
+                    status=entry.status,
+                    scope=parent.scope,
+                    content=entry.content,
+                    priority=entry.priority,
+                    sem_types=entry.sem_types,
+                    location=entry.location,
+                    due=entry.due,
+                    tags=entry.tags,
+                    action=entry.action,
+                    has_sublines=entry.has_sublines,
+                )
+            parent.children.append(entry)
+        else:
+            roots.append(entry)
+
+        stack.append((indent, entry))
+
+    return roots

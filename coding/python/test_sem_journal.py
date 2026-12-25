@@ -2,7 +2,7 @@
 
 import unittest
 
-from sem_journal import JournalEntry, parse_entry
+from sem_journal import JournalEntry, parse_document, parse_entry
 
 
 class TestSemJournalParser(unittest.TestCase):
@@ -89,6 +89,37 @@ class TestSemJournalParser(unittest.TestCase):
         entry = parse_entry("> Tune HPA #infra/k8s #perf")
         assert entry is not None
         self.assertEqual(entry.tags, ["infra/k8s", "perf"])
+
+    def test_subline_opener_and_document_tree(self) -> None:
+        entry = parse_entry("- [ ] @work/bope > Refactor auth p1 #arch :")
+        assert entry is not None
+        self.assertTrue(entry.has_sublines)
+        self.assertEqual(entry.tags, ["arch"])
+
+        doc = parse_document(
+            "\n".join(
+                [
+                    "- [ ] @work/bope > Refactor auth p1 #arch :",
+                    "  - > Use short-lived JWT %decision",
+                    "  - [ ] > Update unit tests p2 :",
+                    "    - > Mock token clock %insight",
+                    "  - [ ] @work/docs > Update runbook p3",
+                ]
+            )
+        )
+        self.assertEqual(len(doc), 1)
+        root = doc[0]
+        self.assertEqual(len(root.children), 3)
+        self.assertEqual(root.children[0].scope, "work/bope")
+        self.assertTrue(root.children[1].has_sublines)
+        self.assertEqual(len(root.children[1].children), 1)
+        self.assertEqual(root.children[1].children[0].scope, "work/bope")
+        self.assertEqual(root.children[2].scope, "work/docs")
+
+    def test_colon_in_url_or_time_not_subline(self) -> None:
+        entry = parse_entry("> Check https://example.com at 14:30 d:2026-12-25")
+        assert entry is not None
+        self.assertFalse(entry.has_sublines)
 
     def test_invalid_lines(self) -> None:
         for bad in ("", "   ", "Plain text without separator", ">   ", None):
