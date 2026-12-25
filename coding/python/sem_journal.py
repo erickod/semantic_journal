@@ -33,8 +33,7 @@ class JournalEntry:
     scope: str | None
     content: str
     priority: str | None = None
-    sem_types: list[str] = field(default_factory=list)
-    sem_values: dict[str, str] = field(default_factory=dict)
+    sem_types: list[dict[str, str | None]] = field(default_factory=list)
     location: str | None = None
     due: str | None = None
     tags: list[str] = field(default_factory=list)
@@ -76,8 +75,7 @@ def parse_entry(line: str | None) -> JournalEntry | None:
     priority: str | None = None
     due: str | None = None
     location: str | None = None
-    sem_types: list[str] = []
-    sem_values: dict[str, str] = {}
+    sem_types: list[dict[str, str | None]] = []
     tags: list[str] = []
 
     while tokens:
@@ -88,9 +86,7 @@ def parse_entry(line: str | None) -> JournalEntry | None:
         elif (m := _DUE_RE.match(tok)) and due is None:
             due = m.group(1)
         elif m := _SEM_TYPE_RE.match(tok):
-            sem_types.insert(0, m.group(1))
-            if m.group(2) is not None:
-                sem_values[m.group(1)] = m.group(2)
+            sem_types.insert(0, {"key": m.group(1), "value": m.group(2)})
         elif (m := _LOCATION_RE.match(tok)) and location is None:
             location = m.group(1)
         elif m := _TAG_RE.match(tok):
@@ -112,7 +108,6 @@ def parse_entry(line: str | None) -> JournalEntry | None:
         content=content,
         priority=priority,
         sem_types=sem_types,
-        sem_values=sem_values,
         location=location,
         due=due,
         tags=tags,
@@ -149,7 +144,6 @@ def parse_document(text: str | None) -> list[JournalEntry]:
                     content=entry.content,
                     priority=entry.priority,
                     sem_types=entry.sem_types,
-                    sem_values=entry.sem_values,
                     location=entry.location,
                     due=entry.due,
                     tags=entry.tags,

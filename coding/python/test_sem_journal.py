@@ -39,7 +39,7 @@ class TestSemJournalParser(unittest.TestCase):
                 status=None,
                 scope="studies/architecture",
                 content="Latency > 100ms at p99",
-                sem_types=["insight"],
+                sem_types=[{"key": "insight", "value": None}],
                 location="meeting",
                 tags=["perf"],
                 action="Measure impact on gateway",
@@ -67,7 +67,7 @@ class TestSemJournalParser(unittest.TestCase):
         self.assertEqual(a.priority, "p1")
         self.assertEqual(a.due, "2026-12-31")
         self.assertEqual(a.location, "terminal")
-        self.assertEqual(a.sem_types, ["decision"])
+        self.assertEqual(a.sem_types, [{"key": "decision", "value": None}])
         self.assertEqual(a.tags, ["backend"])
         self.assertEqual(a.action, "Document")
 
@@ -139,10 +139,12 @@ class TestSemJournalParser(unittest.TestCase):
         assert entry is not None
         self.assertEqual(entry.content, "Refactor auth")
         self.assertEqual(entry.priority, "p1")
-        self.assertEqual(entry.sem_types, ["decision", "why"])
         self.assertEqual(
-            entry.sem_values,
-            {"decision": "testing", "why": "goal defined last year"},
+            entry.sem_types,
+            [
+                {"key": "decision", "value": "testing"},
+                {"key": "why", "value": "goal defined last year"},
+            ],
         )
         self.assertEqual(entry.tags, ["arch"])
 
