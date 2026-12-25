@@ -1,14 +1,14 @@
-# Semantic Journal DSL — Formal Specification
-
 ---
 title: Semantic Journal
-mininal: Sem Journal
+minimal: Sem Journal
 version: 1.1.0
 date: "2026-12-25"
 author: Erick Duarte
 email: erickod@gmail.com
 license: CC BY 4.0
 ---
+
+# Semantic Journal DSL — Formal Specification
 
 **Semantic Journal** is a practical alternative to **Bullet Journal**: a single-line DSL (domain-specific language) for fast capture in plain text (`.md`), human-readable and deterministic for parsers. Its primary goal is to preserve the agility of **manual writing** with an immediate transition to **Markdown dumps** or integration with **software and scripts**, maintaining zero *lock-in*.
 
@@ -110,8 +110,8 @@ letter          = "A".."Z" | "a".."z" | "À".."Ö" | "Ø".."ö" | "ø".."ÿ" ;
 digit           = "0".."9" ;
 wsp             = ( " " | "\t" ) , { " " | "\t" } ;
 
-content         = ? non-empty text (excludes trailing meta_tokens and trailing " -> action") ? ;
-action          = ? non-empty text until end of line ? ;
+content         = ? non-empty text (excludes trailing meta_tokens, " -> action", and trailing " :") ? ;
+action          = ? non-empty text until end of line (excludes trailing " :") ? ;
 ```
 
 ---
@@ -121,7 +121,7 @@ action          = ? non-empty text until end of line ? ;
 To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs (`https://...`), `#123`, or `+50ms`, the parser runs 4 phases in strict order:
 
 1. **Phase 1 — Anchored header (`^`)**:
-   Optionally extracts `list_prefix`, `[status]`, and `@scope`, requiring the first `>` followed by a space. Everything after that `>` forms `body`. If `body` ends with ` :` (`\s+:$`), strip it and set `has_sublines = true`.
+   Optionally extracts `list_prefix`, `[status]`, and `@scope`, requiring the first `>` followed by a space. Everything after that `>` forms `body`. When present, ` :` (`\s+:$`) is always the final marker on the line; it is stripped at the end of Phase 1 to set `has_sublines = true` before splitting ` -> <action>`.
    ```regex
    ^\s*(?:[-*]\s+)?(?:\[(?P<status>[ ~!x-])\]\s+)?(?:@(?P<scope>[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+(?:/[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)*)\s+)?\>\s+(?P<body>.+?)\s*$
    ```
@@ -131,7 +131,7 @@ To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs
    ^(?P<main>.+)\s+->\s+(?P<action>.+)$
    ```
 3. **Phase 3 — Right-to-left metadata consumption**:
-   Splits `main` by whitespace into tokens and pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. Stops immediately upon encountering the first ordinary content word.
+   Splits `main` by whitespace into tokens and pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. `priority`, `due_date`, and `location` are single-valued (at most one), whereas `sem_type` (`sem_types`) and `tag` (`tags`) are repeatable. Stops immediately upon encountering the first ordinary content word.
 4. **Phase 4 — Classification**:
    - `status != nil` → `kind = "task"`
    - `status == nil` → `kind = "note"`
@@ -285,4 +285,7 @@ rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+.*\bp[01]\b.*\bd:\d{4}-\d{2}-\d{2}\b'
 
 # Notes with %decision or %insight
 rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:decision|insight)\b'
+
+# Entries with an explicit derived action (" -> ")
+rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:@\S+\s+)?>\s+.*\s+->\s+'
 ```
