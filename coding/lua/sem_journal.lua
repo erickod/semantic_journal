@@ -1,10 +1,10 @@
 --- Reference implementation of the Semantic Journal parser (Space Lua / Lua 5.1+).
---- Based directly on Section 7 of specification.md.
+--- Based directly on Section 7 of specification.md (v1.0.0.draft).
 
-local function semJournal(line)
+local function semJournal(line, allow_empty_content)
   if not line or type(line) ~= "string" then return nil end
 
-  -- Phase 1: Anchored header (list_prefix?, [status]?, @scope?, required >)
+  -- Phase 1: Anchored header (list_prefix?, [status]?, p0..p4?, @scope?, required >)
   local rest = line:match("^%s*[-*]%s+(.+)$") or line:match("^%s*(.+)$")
   if not rest then return nil end
 
@@ -13,90 +13,41 @@ local function semJournal(line)
     rest = rest:gsub("^%[[ ~!x-]%]%s+", "", 1)
   end
 
-  local scope = rest:match("^@([^%s>]+)%s+>%s+")
-  local body = scope and rest:match("^@[^%s>]+%s+>%s+(.+)$") or rest:match("^>%s+(.+)$")
-  if not body then return nil end
-  body = body:gsub("%s+$", "")
-
-  local has_sublines = false
-  if body:match("%s+:$") then
-    body = body:gsub("%s+:$", "")
-    has_sublines = true
+  local priority = rest:match("^(p[0-4])%s+")
+  if priority then
+    rest = rest:gsub("^p[0-4]%s+", "", 1)
   end
+
+  local scope = rest:match("^@([^%s>]+)%s+>")
+  if scope then
+    rest = rest:gsub("^@[^%s>]+%s+", "", 1)
+  end
+
+  local body = rest:match("^>%s+(.+)$")
+  if not body then
+    if allow_empty_content and rest:match("^>%s*$") then
+      body = ""
+    else
+      return nil
+    end
+  end
+  body = body:gsub("%s+$", "")
 
   -- Phase 2: Split on the last " -> "
   local main, action = body:match("^(.+)%s+%->%s+(.+)$")
   main = main or body
 
-  -- Phase 3: Right-to-left consumption (free order, anti-collision)
+  -- Phase 3: Right-to-left #tag consumption
   local tokens = {}
-  local i, len = 1, #main
-  while i <= len do
-    local s, e = main:find("^%s+", i)
-    if s then
-      i = e + 1
-    else
-      local ks, ke = main:find("^%%[A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*%([^%)]*%)", i)
-      if ks then
-        tokens[#tokens + 1] = main:sub(ks, ke)
-        i = ke + 1
-      else
-        local ws, we = main:find("^%S+", i)
-        tokens[#tokens + 1] = main:sub(ws, we)
-        i = we + 1
-      end
-    end
+  for tok in main:gmatch("%S+") do
+    tokens[#tokens + 1] = tok
   end
 
-  local priority, due, location
-  local sem_types, tags = {}, {}
-
+  local tags = {}
   while #tokens > 0 do
-    local t = tokens[#tokens]
-    local matched = false
-
-    local p = t:match("^p([0-3])$")
-    if p and not priority then
-      priority = "p" .. p
-      matched = true
-    end
-
-    if not matched then
-      local d = t:match("^d:(%d%d%d%d%-%d%d%-%d%d)$")
-      if d and not due then
-        due = d
-        matched = true
-      end
-    end
-
-    if not matched then
-      local st, sv = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)%(([^%)]*)%)$")
-      if not st then
-        st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
-      end
-      if st then
-        table.insert(sem_types, 1, { key = st, value = sv })
-        matched = true
-      end
-    end
-
-    if not matched then
-      local loc = t:match("^%+([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
-      if loc and not location then
-        location = loc
-        matched = true
-      end
-    end
-
-    if not matched then
-      local tg = t:match("^#([A-Za-z\192-\255][A-Za-z0-9_/%-\128-\255]*)$")
-      if tg then
-        table.insert(tags, 1, tg)
-        matched = true
-      end
-    end
-
-    if matched then
+    local tg = tokens[#tokens]:match("^#([A-Za-z\192-\255][A-Za-z0-9_/%-\128-\255]*)$")
+    if tg then
+      table.insert(tags, 1, tg)
       tokens[#tokens] = nil
     else
       break
@@ -104,22 +55,47 @@ local function semJournal(line)
   end
 
   local content = table.concat(tokens, " ")
-  if content == "" then return nil end
+  if content == "" and not allow_empty_content then return nil end
 
   -- Phase 4: Classification
   return {
     kind = status and "task" or "note",
     status = status,
+    priority = priority,
     scope = scope,
     content = content,
-    priority = priority,
-    sem_types = sem_types,
-    location = location,
-    due = due,
     tags = tags,
     action = action,
-    has_sublines = has_sublines,
+    meta = {},
+    children = {},
   }
+end
+
+local function addMeta(meta, key, value)
+  local existing = meta[key]
+  if existing == nil then
+    meta[key] = value
+  elseif type(existing) == "table" then
+    existing[#existing + 1] = value
+  else
+    meta[key] = { existing, value }
+  end
+end
+
+local function hasAnyMeta(meta)
+  return next(meta) ~= nil
+end
+
+local function pruneEmpty(entries)
+  local out = {}
+  for i = 1, #entries do
+    local e = entries[i]
+    e.children = pruneEmpty(e.children)
+    if e.content ~= "" or hasAnyMeta(e.meta) or #e.children > 0 then
+      out[#out + 1] = e
+    end
+  end
+  return out
 end
 
 local function parseDocument(text)
@@ -129,32 +105,54 @@ local function parseDocument(text)
   local stack = {}
 
   for line in (text .. "\n"):gmatch("(.-)\r?\n") do
-    local entry = semJournal(line)
-    if entry then
-      entry.children = {}
-      local indent = #(line:match("^(%s*)") or "")
-
-      while #stack > 0 and (stack[#stack].indent >= indent or not stack[#stack].entry.has_sublines) do
-        stack[#stack] = nil
-      end
-
-      if #stack > 0 then
-        local parent = stack[#stack].entry
-        if not entry.scope and parent.scope then
-          entry.scope = parent.scope
-        end
-        parent.children[#parent.children + 1] = entry
-      else
-        roots[#roots + 1] = entry
-      end
-
-      stack[#stack + 1] = { indent = indent, entry = entry }
-    else
+    local trimmed = line:match("^%s*(.-)%s*$")
+    if trimmed == "" then
       stack = {}
+    else
+      local indent = #(line:match("^(%s*)") or "")
+      local entry = semJournal(line, true)
+
+      if entry then
+        while #stack > 0 and stack[#stack].indent >= indent do
+          stack[#stack] = nil
+        end
+
+        if #stack > 0 then
+          local parent = stack[#stack].entry
+          if not entry.scope and parent.scope then
+            entry.scope = parent.scope
+          end
+          parent.children[#parent.children + 1] = entry
+        else
+          roots[#roots + 1] = entry
+        end
+
+        stack[#stack + 1] = { indent = indent, entry = entry }
+      else
+        while #stack > 0 and stack[#stack].indent >= indent do
+          stack[#stack] = nil
+        end
+
+        if #stack > 0 then
+          local owner = stack[#stack].entry
+          local k, v = trimmed:match("^([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*):%s+(.+)$")
+          if k then
+            addMeta(owner.meta, k, v)
+          else
+            if owner.content == "" then
+              owner.content = trimmed
+            else
+              owner.content = owner.content .. "\n" .. trimmed
+            end
+          end
+        else
+          stack = {}
+        end
+      end
     end
   end
 
-  return roots
+  return pruneEmpty(roots)
 end
 
 return {
