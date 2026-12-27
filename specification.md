@@ -179,7 +179,7 @@ content_line    = ? indented non-empty text not matching header_line or meta_lin
 
 Maintains a stack of `(indent, entry)` pairs:
 
-1. **Fenced code blocks (```` ``` ```` / `~~~`)**: clears the active stack and ignores all lines until the closing fence.
+1. **Fenced code blocks (```` ``` ```` / `~~~`)**: pops entries with `indent >= fence_indent` (clearing the stack on top-level fences while preserving the parent entry when a fence is indented inside it) and ignores all lines until the closing fence.
 2. **Blank line or non-indented non-header line**: clears the active stack.
 3. **Header line**: pops entries with `indent >= current_indent`. If a parent remains on the stack, attaches as a child in `parent.children` (inheriting `parent.scope` when the child omits `@scope`); otherwise appends to `roots`. Pushes `(current_indent, entry)`.
 4. **Indented non-header line** (attached to the nearest ancestor with `indent < current_indent`):
@@ -208,7 +208,7 @@ To avoid spec/code drift, the complete single-line (`parse` / `parse_entry`) and
 
 - **Lua / Space Lua (SilverBullet):** [`coding/lua/sem_journal.lua`](./coding/lua/sem_journal.lua) · tests in [`coding/lua/test_sem_journal.lua`](./coding/lua/test_sem_journal.lua)
 - **Python 3:** [`coding/python/sem_journal.py`](./coding/python/sem_journal.py) · tests in [`coding/python/test_sem_journal.py`](./coding/python/test_sem_journal.py)
-- **Linter (Python 3):** [`coding/python/lint_sem_journal.py`](./coding/python/lint_sem_journal.py) — flags common authoring mistakes (`blank-before-meta`, `tag-in-action`, `invalid-header-priority`, `meta-missing-space`, `meta-key-casing`).
+- **Linter (Python 3):** [`coding/python/lint_sem_journal.py`](./coding/python/lint_sem_journal.py) — flags common authoring mistakes (`blank-before-meta`, `tag-in-action`, `invalid-header-priority`, `malformed-header`, `meta-missing-space`, `meta-key-casing`, `invalid-due-date`, `unclosed-fence`).
 
 ---
 
