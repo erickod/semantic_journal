@@ -1,7 +1,7 @@
 ---
 title: Semantic Journal
 minimal: Sem Journal
-version: 1.0.0.draft
+version: 1.0.0-draft
 date: "2026-12-27"
 author: Erick Duarte
 email: erickod@gmail.com
@@ -61,7 +61,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
   - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
     when: 2026-12-25 22:30
     why: trânsito na estrada
-    where: Padre Bernardo
+    where: Monte Claro
     who: família
     due: 2026-12-30
     - [ ] > Desfazer as malas -> Organizar quarto
@@ -84,7 +84,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `>` | Single entry separator | **Yes** | `>` followed by space (inline content) or end of line (indented content below) | Anchored to the header; `> 100ms` in body text does not split |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored in trailing block (`#123` stays in body text) |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` | Splits only on the **last** space-padded ` -> ` |
-| `key: value` | Structured metadata (indented, one per line) | No | `when:`, `due:`, `why:`, `where:`, `who:`, or any custom key | Must be indented under a parent entry, start with a letter, and have `: ` (`https://...` and `14:30` stay in content) |
+| `key: value` | Structured metadata (indented, one per line) | No | `when:`, `due:`, `why:`, `where:`, `who:`, or any custom key (optional `- ` / `* ` prefix) | Must be indented under a parent entry, start with a letter, and have `: ` (`https://...` and `14:30` stay in content) |
 
 ### Task Statuses
 
@@ -106,8 +106,8 @@ Metadata keys are **open and extensible** — any valid `key: value` line is acc
 | `when` | When an event occurred or is scheduled | `when: 2026-12-27 14:30` |
 | `due` | Deadline or due date (ISO `YYYY-MM-DD`) | `due: 2026-12-30` |
 | `why` | Reason, motivation, or decision context | `why: trânsito na estrada` |
-| `where` | Place or context location | `where: Padre Bernardo` |
-| `who` | Person(s) involved or responsible | `who: Nathan` |
+| `where` | Place or context location | `where: Monte Claro` |
+| `who` | Responsible person / owner | `who: Nathan` |
 
 Any domain-specific key (e.g., `delegated_for: Nathan`, `decision:`, `risk:`, `learning:`, `id:`) works identically in `meta`.
 
@@ -130,7 +130,7 @@ header_line     = [ list_prefix ] , [ status , wsp ] , [ priority , wsp ] , [ sc
 inline_body     = content , { wsp , tag } , [ wsp , "->" , wsp , action ] ;
 
 indented_line   = indent , ( header_line | meta_line | content_line ) ;
-meta_line       = meta_key , ":" , wsp , meta_value ;
+meta_line       = [ ( "-" | "*" ) , wsp ] , meta_key , ":" , wsp , meta_value ;
 
 list_prefix     = { " " | "\t" } , ( "-" | "*" ) , wsp ;
 indent          = ( " " | "\t" ) , { " " | "\t" } ;
@@ -179,10 +179,11 @@ content_line    = ? indented non-empty text not matching header_line or meta_lin
 
 Maintains a stack of `(indent, entry)` pairs:
 
-1. **Blank line or non-indented non-header line**: clears the active stack.
-2. **Header line**: pops entries with `indent >= current_indent`. If a parent remains on the stack, attaches as a child in `parent.children` (inheriting `parent.scope` when the child omits `@scope`); otherwise appends to `roots`. Pushes `(current_indent, entry)`.
-3. **Indented non-header line** (attached to the nearest ancestor with `indent < current_indent`):
-   - Matches `^(?P<key>[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_-]*):\s+(?P<value>.+)$` → stored in `entry.meta[key]` (a string on first occurrence; promoted to a list if the same key repeats).
+1. **Fenced code blocks (```` ``` ```` / `~~~`)**: clears the active stack and ignores all lines until the closing fence.
+2. **Blank line or non-indented non-header line**: clears the active stack.
+3. **Header line**: pops entries with `indent >= current_indent`. If a parent remains on the stack, attaches as a child in `parent.children` (inheriting `parent.scope` when the child omits `@scope`); otherwise appends to `roots`. Pushes `(current_indent, entry)`.
+4. **Indented non-header line** (attached to the nearest ancestor with `indent < current_indent`):
+   - Matches `^(?:[-*]\s+)?(?P<key>[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_-]*):\s+(?P<value>.+)$` → stored in `entry.meta[key]` (a string on first occurrence; promoted to a list if the same key repeats). Accepts optional `- ` or `* ` prefixes so indented lists in Obsidian (`- from: Valória`) parse cleanly as metadata.
    - Otherwise → appended to `entry.content` (joined by `\n` if `content` already has text).
 
 ---
@@ -201,79 +202,13 @@ Maintains a stack of `(indent, entry)` pairs:
 
 ---
 
-## 7. Reference Implementation (Space Lua — SilverBullet)
+## 7. Reference Implementations & Linter
 
-```lua
-local function semJournal(line, allow_empty_content)
-  if not line or type(line) ~= "string" then return nil end
+To avoid spec/code drift, the complete single-line (`parse` / `parse_entry`) and document-level (`parse_document`) reference implementations live directly under [`coding/`](./coding/index.md):
 
-  -- Phase 1: Anchored header (list_prefix?, [status]?, p0..p4?, @scope?, required >)
-  local rest = line:match("^%s*[-*]%s+(.+)$") or line:match("^%s*(.+)$")
-  if not rest then return nil end
-
-  local status = rest:match("^%[([ ~!x-])%]%s+")
-  if status then
-    rest = rest:gsub("^%[[ ~!x-]%]%s+", "", 1)
-  end
-
-  local priority = rest:match("^(p[0-4])%s+")
-  if priority then
-    rest = rest:gsub("^p[0-4]%s+", "", 1)
-  end
-
-  local scope = rest:match("^@([^%s>]+)%s+>")
-  if scope then
-    rest = rest:gsub("^@[^%s>]+%s+", "", 1)
-  end
-
-  local body = rest:match("^>%s+(.+)$")
-  if not body then
-    if allow_empty_content and rest:match("^>%s*$") then
-      body = ""
-    else
-      return nil
-    end
-  end
-  body = body:gsub("%s+$", "")
-
-  -- Phase 2: Split on the last " -> "
-  local main, action = body:match("^(.+)%s+%->%s+(.+)$")
-  main = main or body
-
-  -- Phase 3: Right-to-left #tag consumption
-  local tokens = {}
-  for tok in main:gmatch("%S+") do
-    tokens[#tokens + 1] = tok
-  end
-
-  local tags = {}
-  while #tokens > 0 do
-    local tg = tokens[#tokens]:match("^#([A-Za-z\192-\255][A-Za-z0-9_/%-\128-\255]*)$")
-    if tg then
-      table.insert(tags, 1, tg)
-      tokens[#tokens] = nil
-    else
-      break
-    end
-  end
-
-  local content = table.concat(tokens, " ")
-  if content == "" and not allow_empty_content then return nil end
-
-  -- Phase 4: Classification
-  return {
-    kind = status and "task" or "note",
-    status = status,
-    priority = priority,
-    scope = scope,
-    content = content,
-    tags = tags,
-    action = action,
-    meta = {},
-    children = {},
-  }
-end
-```
+- **Lua / Space Lua (SilverBullet):** [`coding/lua/sem_journal.lua`](./coding/lua/sem_journal.lua) · tests in [`coding/lua/test_sem_journal.lua`](./coding/lua/test_sem_journal.lua)
+- **Python 3:** [`coding/python/sem_journal.py`](./coding/python/sem_journal.py) · tests in [`coding/python/test_sem_journal.py`](./coding/python/test_sem_journal.py)
+- **Linter (Python 3):** [`coding/python/lint_sem_journal.py`](./coding/python/lint_sem_journal.py) — flags common authoring mistakes (`blank-before-meta`, `tag-in-action`, `invalid-header-priority`, `meta-missing-space`, `meta-key-casing`).
 
 ---
 
@@ -289,14 +224,14 @@ rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:p[0-4]\s+)?@work/lend\S*\s+>'
 # Critical/high priority tasks (p0 or p1)
 rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+p[01]\s+(?:@\S+\s+)?>'
 
-# Entries with due date metadata (showing 2 lines of context above)
-rg -B 2 '^\s+due:\s+\d{4}-\d{2}-\d{2}\b'
+# Entries with due date metadata (-B 2 shows header only if due: is within 2 lines; adjust -B N or use -U below)
+rg -B 2 '^\s+(?:[-*]\s+)?due:\s+\d{4}-\d{2}-\d{2}\b'
 
-# Critical/high priority tasks (p0 or p1) with a due date (multiline)
-rg -U '^[ \t]*(?:[-*][ \t]+)?\[[ ~!]\][ \t]+p[01]\b[^\n]*\n(?:[ \t]+\S[^\n]*\n)*?[ \t]+due:[ \t]+\d{4}-\d{2}-\d{2}\b'
+# Critical/high priority tasks (p0 or p1) with a due date (multiline, any block depth)
+rg -U '^[ \t]*(?:[-*][ \t]+)?\[[ ~!]\][ \t]+p[01]\b[^\n]*\n(?:[ \t]+\S[^\n]*\n)*?[ \t]+(?:[-*][ \t]+)?due:[ \t]+\d{4}-\d{2}-\d{2}\b'
 
 # Entries with why/decision metadata
-rg -B 2 '^\s+(?:why|decision):\s+'
+rg -B 2 '^\s+(?:[-*]\s+)?(?:why|decision):\s+'
 
 # Entries with an explicit derived action (" -> ")
 rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:p[0-4]\s+)?(?:@\S+\s+)?>\s+.*\s+->\s+'

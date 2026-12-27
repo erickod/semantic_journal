@@ -58,7 +58,8 @@ Content can start on an indented line right after `>`, and metadata lives cleanl
 - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
   when: 2026-12-25 22:30
   why: trânsito na estrada
-  where: Padre Bernardo
+  - from: Valória
+  where: Monte Claro
   who: família
   due: 2026-12-30
   - [ ] > Desfazer as malas -> Organizar quarto
@@ -142,12 +143,12 @@ rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:p[0-4]\s+)?@work/bope\S*\s+>' examples
 # Critical/high priority tasks (p0 or p1)
 rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+p[01]\s+(?:@\S+\s+)?>' examples.md
 
-# Entries with due date metadata
-rg -B 2 '^\s+due:\s+\d{4}-\d{2}-\d{2}\b' examples.md
+# Entries with due date metadata (-B 2 shows header only if due: is within 2 lines; prefer -U for deeper blocks)
+rg -B 2 '^\s+(?:[-*]\s+)?due:\s+\d{4}-\d{2}-\d{2}\b' examples.md
 
-# Critical/high priority tasks (p0 or p1) with a due date (multiline)
-rg -U '^[ \t]*(?:[-*][ \t]+)?\[[ ~!]\][ \t]+p[01]\b[^\n]*\n(?:[ \t]+\S[^\n]*\n)*?[ \t]+due:[ \t]+\d{4}-\d{2}-\d{2}\b' examples.md
+# Critical/high priority tasks (p0 or p1) with a due date (multiline, any block depth)
+rg -U '^[ \t]*(?:[-*][ \t]+)?\[[ ~!]\][ \t]+p[01]\b[^\n]*\n(?:[ \t]+\S[^\n]*\n)*?[ \t]+(?:[-*][ \t]+)?due:[ \t]+\d{4}-\d{2}-\d{2}\b' examples.md
 
 # Entries with risk or learning metadata
-rg -B 2 '^\s+(?:risk|learning):\s+' examples.md
+rg -B 2 '^\s+(?:[-*]\s+)?(?:risk|learning):\s+' examples.md
 ```

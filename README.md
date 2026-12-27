@@ -4,7 +4,7 @@
 
 Its primary goal is to combine the natural flow of **manual writing** (on paper or e-ink tablets) with the portability of a **faithful Markdown dump** and structured processing by **software, editors, and scripts** — all with zero *lock-in*.
 
-- **Version:** `1.0.0.draft`
+- **Version:** `1.0.0-draft`
 - **Date:** `2026-12-27`
 - **Author:** Erick Duarte (`erickod@gmail.com`)
 - **License:** CC BY 4.0
@@ -36,7 +36,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
   when: 2026-12-25 22:30
   why: trânsito na estrada
-  where: Padre Bernardo
+  where: Monte Claro
   who: família
   due: 2026-12-30
   - [ ] > Desfazer as malas -> Organizar quarto
@@ -57,7 +57,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `>` | Single entry separator | **Yes** | `>` followed by space (inline) or newline (indented content below) |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` |
-| `key: value` | Structured metadata (indented, one per line) | No | `when:`, `due:`, `why:`, `where:`, `who:` (plus any custom key) |
+| `key: value` | Structured metadata (indented, one per line) | No | `when:`, `due:`, `why:`, `where:`, `who:` (optional `- ` / `* ` prefix, plus any custom key) |
 
 ### Task Statuses
 
@@ -79,8 +79,8 @@ Any `key: value` line is valid, and these 5 keys are recommended by convention:
 | `when` | Event date/time or schedule | `when: 2026-12-27 14:30` |
 | `due` | Deadline (`YYYY-MM-DD`) | `due: 2026-12-30` |
 | `why` | Reason or context | `why: trânsito na estrada` |
-| `where` | Place or context location | `where: Padre Bernardo` |
-| `who` | People involved or owner | `who: Nathan` |
+| `where` | Place or context location | `where: Monte Claro` |
+| `who` | Responsible person / owner | `who: Nathan` |
 
 Custom keys like `delegated_for: Nathan`, `decision:`, `risk:`, or `id:` work out of the box.
 
@@ -92,7 +92,7 @@ Custom keys like `delegated_for: Nathan`, `decision:`, `risk:`, or `id:` work ou
 
 - [`specification.md`](./specification.md) — Full formal specification: design principles, anti-collision table, EBNF grammar, deterministic algorithm, Space Lua implementation, and `ripgrep` queries.
 - [`examples.md`](./examples.md) — Practical examples catalog, indented metadata blocks, anti-collision edge cases, and a Markdown daily journal template.
-- [`coding/`](./coding/index.md) — Technical index of reference implementations (`Lua` and `Python`), output schema, and test suites.
+- [`coding/`](./coding/index.md) — Technical index of reference implementations (`Lua` and `Python`), Python linter, output schema, and test suites.
 
 ---
 
