@@ -154,7 +154,11 @@ class TestSemJournalParser(unittest.TestCase):
                 [
                     "- [ ] @trip/Natal > Travel plan",
                     "  - from: Valória",
+                    "  ```",
+                    "  > ignored inside indented fence",
+                    "  ```",
                     "  * where: Monte Claro",
+                    "  due: 2026-01-01",
                     "```markdown",
                     "- [ ] p0 @fake > Inside backtick fence",
                     "```",
@@ -166,7 +170,10 @@ class TestSemJournalParser(unittest.TestCase):
             )
         )
         self.assertEqual(len(doc), 2)
-        self.assertEqual(doc[0].meta, {"from": "Valória", "where": "Monte Claro"})
+        self.assertEqual(
+            doc[0].meta,
+            {"from": "Valória", "where": "Monte Claro", "due": "2026-01-01"},
+        )
         self.assertEqual(doc[1].content, "Real note after fences")
 
     def test_invalid_lines(self) -> None:
@@ -176,6 +183,8 @@ class TestSemJournalParser(unittest.TestCase):
             "Plain text without separator",
             "-> arrow without list space",
             "-foo > missing space after dash",
+            "@meu.projeto > invalid dot in scope",
+            "@a//b > empty scope segment",
             ">   ",
             None,
         ):

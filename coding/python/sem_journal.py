@@ -132,9 +132,11 @@ def parse_document(text: str | None) -> list[JournalEntry]:
             continue
 
         if fm := _FENCE_OPEN_RE.match(trimmed):
+            indent = len(line) - len(line.lstrip(" \t"))
+            while stack and stack[-1][0] >= indent:
+                stack.pop()
             fence_char = fm.group(1)[0]
             fence_len = len(fm.group(1))
-            stack.clear()
             continue
 
         if not trimmed:
