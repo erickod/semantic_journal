@@ -1,11 +1,11 @@
 # Semantic Journal (`Sem Journal`)
 
-**Semantic Journal** is a direct, frictionless alternative to the traditional **Bullet Journal**: a single-line DSL (domain-specific language) for fast capture in plain text (`.md`), human-readable and deterministic for parsers.
+**Semantic Journal** is a direct, frictionless alternative to the traditional **Bullet Journal**: a minimal, human-readable DSL in plain Markdown (`.md`) that is deterministic for parsers.
 
-Its primary goal is to combine the natural flow of **manual writing** (on paper or in quick notes) with the portability of a **faithful Markdown dump** and structured processing by **software, editors, and scripts** — all with zero *lock-in*.
+Its primary goal is to combine the natural flow of **manual writing** (on paper or e-ink tablets) with the portability of a **faithful Markdown dump** and structured processing by **software, editors, and scripts** — all with zero *lock-in*.
 
 - **Version:** `1.0.0.draft`
-- **Date:** `2026-12-25`
+- **Date:** `2026-12-27`
 - **Author:** Erick Duarte (`erickod@gmail.com`)
 - **License:** CC BY 4.0
 
@@ -13,10 +13,13 @@ Its primary goal is to combine the natural flow of **manual writing** (on paper 
 
 ## Overview
 
-**Semantic Journal** unifies **notes** and **tasks** under the same grammar and the same separator (`>`). `> <content>` alone is enough for a valid entry; status, scope, metadata, and derived action are all optional.
+**Semantic Journal** unifies **notes** and **tasks** under the same grammar and the same separator (`>`). `> <content>` alone is enough for a valid entry; status, priority, scope, tags, derived action, indented `key: value` metadata, and nested child entries are all optional.
 
 ```text
-[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]? [ :]?
+[list_prefix]? [status]? [p0..p4]? @scope[/project]? > [<content>]? [#tag...] [-> <action>]?
+  [<content continuation>]
+  [key: value]
+  [<child entry>]
 status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = note)
 ```
 
@@ -27,15 +30,16 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 
 - > List note without blockquote styling
 
-@studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
+[ ] @CasaDosPais/Natal >
+  Chegamos tarde
 
-- [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
+- [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
+  why: trânsito na estrada
+  location: Padre Bernardo
+  due: 2026-12-30
+  - [ ] > Desfazer as malas -> Organizar quarto
 
-- [ ] @work/bope > Launch v1.0.0.draft p1 #release :
-  - > Freeze scope for subline blocks %decision(keep single-line core)
-  - [ ] > Update Lua and Python parsers p2 -> Run test suites
-
-[ ] @personal/home > Buy water filter p2 -> Install in the kitchen
+- [ ] p1 @work/lend/bope > Refactor auth #architecture -> Open PR
 ```
 
 ---
@@ -46,15 +50,12 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | :--- | :--- | :---: | :--- |
 | `- ` / `* ` | Markdown list prefix | No | `- ` or `* ` at the start of the line |
 | `[status]` | Task state (absent = **Note**) | No | `[ ]` open, `[~]` doing, `[!]` blocked, `[x]` done, `[-]` canceled |
+| `p0`..`p4` | Priority (header) | No | `p0` (critical) through `p4` (lowest), between `[status]` and `@scope` |
 | `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` |
-| `>` | Single entry separator | **Yes** | `>` followed by a space |
-| `p0`..`p3` | Priority | No | `p0` (critical) through `p3` (low) |
-| `%type` / `%key(val)` | Semantic qualifier | No | `%insight`, `%decision(testing)`, `%why(goal defined last year)` |
-| `+location` | Context location | No | `+meeting`, `+home`, `+terminal` |
-| `d:date` | Date or due date | No | `d:YYYY-MM-DD` |
+| `>` | Single entry separator | **Yes** | `>` followed by space (inline) or newline (indented content below) |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` |
-| ` :` | Subline block opener | No | ` :` at the end of the line (with indented children below) |
+| `key: value` | Structured metadata (indented, one per line) | No | `why: ...`, `location: Padre Bernardo`, `due: 2026-12-30` |
 
 ### Task Statuses
 
@@ -67,14 +68,14 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `[-]` | **Canceled** | Task intentionally dropped (preserved for history) |
 | *(absent)* | **Note** | Not a task — a note, insight, decision, or log entry |
 
-> **Multi-word identifiers:** `@scope`, `+location`, `#tag`, and `%key` do not allow spaces. Use **CamelCase** (`+PadreBernardo`), **kebab-case** (`#tech-debt`), **snake_case** (`+home_office`), or `/` hierarchy (`@work/my-project`). Spaces are allowed in `<content>`, `-> <action>`, and `%key(<value>)`.
+> **Multi-word identifiers:** `@scope`, `#tag`, and `key` in `key: value` do not allow spaces. Use **CamelCase** (`@CasaDosPais/Natal`), **kebab-case** (`#tech-debt`), **snake_case** (`story_points:`), or `/` hierarchy (`@work/my-project`). Free spaces are supported everywhere else: `<content>`, `-> <action>`, and `value` in `key: value`.
 
 ---
 
 ## Repository Structure
 
-- [`specification.md`](./specification.md) — Full formal specification: design principles, anti-collision table, EBNF grammar, 4-phase deterministic algorithm, Space Lua implementation, and `ripgrep` queries.
-- [`examples.md`](./examples.md) — Practical examples catalog, anti-collision edge cases, and a Markdown daily journal template.
+- [`specification.md`](./specification.md) — Full formal specification: design principles, anti-collision table, EBNF grammar, deterministic algorithm, Space Lua implementation, and `ripgrep` queries.
+- [`examples.md`](./examples.md) — Practical examples catalog, indented metadata blocks, anti-collision edge cases, and a Markdown daily journal template.
 - [`coding/`](./coding/index.md) — Technical index of reference implementations (`Lua` and `Python`), output schema, and test suites.
 
 ---
@@ -85,3 +86,4 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 - **Obsidian / SilverBullet:**
   - Use `- [ ] ...` to render clickable checkboxes.
   - Use `- > ...` to render notes as a plain list instead of a blockquote (`> ...`).
+  - Inline `#tag` works natively without plugins.

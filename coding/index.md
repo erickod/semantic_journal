@@ -1,6 +1,6 @@
 # Semantic Journal — Implementations and Parsing Architecture
 
-This directory contains the reference implementations of the 4-phase deterministic parser defined in [`specification.md`](../specification.md), along with their test suites.
+This directory contains the reference implementations of the deterministic parser defined in [`specification.md`](../specification.md), along with their test suites.
 
 ---
 
@@ -13,12 +13,21 @@ This directory contains the reference implementations of the 4-phase determinist
 
 ---
 
-## Parsing Pipeline (4 Phases)
+## Parsing Pipeline
 
-1. **Anchored header (`^`)**: optionally extracts the list prefix (`- ` / `* `), `[status]`, and `@scope`, requiring the first `> ` as the separator to isolate `body`. If `body` ends with ` :` (`\s+:$`), strips it and sets `has_sublines = true`.
+### Single-Line Header (`parse` / `parse_entry`)
+
+1. **Anchored header (`^`)**: optionally extracts the list prefix (`- ` / `* `), `[status]`, `priority` (`p0..p4`), and `@scope`, requiring the first `>` as the separator to isolate `body`.
 2. **Split on the last ` -> `**: separates the final derived action without breaking arrows (`->`, `=>`) inside the content.
-3. **Right-to-left consumption**: tokenizes `main` keeping `%key(value)` expressions atomic, and consumes `p0..p3`, `d:YYYY-MM-DD`, `%type` / `%key(value)`, `+location`, and `#tag` in any order, stopping immediately upon encountering the first ordinary content word.
+3. **Right-to-left `#tag` consumption**: consumes trailing `#tag` / `#sub/tag` tokens, stopping immediately upon encountering the first ordinary content word.
 4. **Classification**: sets `kind = "task"` when `status` is present and `kind = "note"` otherwise.
+
+### Document Block Pass (`parse_document`)
+
+- Maintains an indentation stack of `(indent, entry)`.
+- Indented header lines become `children` (inheriting `parent.scope` when `@scope` is omitted).
+- Indented `key: value` lines (`^[A-Za-z...]:\s+(.+)$`) populate `meta[key]` (string on first occurrence, list if the same key repeats).
+- Any other indented text line appends to `content` (supporting next-line content right after `>`).
 
 ---
 
@@ -28,17 +37,14 @@ All implementations produce the same logical structure:
 
 ```text
 {
-  kind:         "task" | "note",
-  status:       " " | "~" | "!" | "x" | "-" | null,
-  scope:        string | null,
-  content:      string,
-  priority:     "p0" | "p1" | "p2" | "p3" | null,
-  sem_types:    { key: string, value: string | null }[],
-  location:     string | null,
-  due:          "YYYY-MM-DD" | null,
-  tags:         string[],
-  action:       string | null,
-  has_sublines: boolean,
-  children?:    Entry[]   // populated by parse_document
+  kind:     "task" | "note",
+  status:   " " | "~" | "!" | "x" | "-" | null,
+  priority: "p0" | "p1" | "p2" | "p3" | "p4" | null,
+  scope:    string | null,
+  content:  string,
+  tags:     string[],
+  action:   string | null,
+  meta:     Record<string, string | string[]>,
+  children: Entry[]
 }
 ```

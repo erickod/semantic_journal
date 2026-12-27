@@ -2,7 +2,7 @@
 title: Semantic Journal
 minimal: Sem Journal
 version: 1.0.0.draft
-date: "2026-12-25"
+date: "2026-12-27"
 author: Erick Duarte
 email: erickod@gmail.com
 license: CC BY 4.0
@@ -10,24 +10,23 @@ license: CC BY 4.0
 
 # Semantic Journal DSL — Formal Specification
 
-**Semantic Journal** is a practical alternative to **Bullet Journal**: a single-line DSL (domain-specific language) for fast capture in plain text (`.md`), human-readable and deterministic for parsers. Its primary goal is to preserve the agility of **manual writing** with an immediate transition to **Markdown dumps** or integration with **software and scripts**, maintaining zero *lock-in*.
+**Semantic Journal** is a practical alternative to **Bullet Journal**: a minimal, human-readable DSL in plain Markdown (`.md`) that is deterministic for parsers. Its primary goal is to preserve the agility of **manual writing** (on paper or e-ink tablets) with an immediate transition to **Markdown dumps** or integration with **software and scripts**, maintaining zero *lock-in*.
 
 ---
 
 ## 1. Design Principles
 
-1. **Single homogeneous format**: Tasks and Notes share the same grammar and the same separator (`>`).
-2. **Minimal core + optional rest**: `> <content>` alone is a valid entry; status, scope, metadata, and action are all optional.
-3. **One sigil per role**:
-   - `@` exclusive for scope/project in the header.
-   - `>` exclusive as the header separator.
-   - `p0..p3` for priority (no Shift, no dead keys).
-   - `%type` or `%key(value)` for semantics (`%insight`, `%decision(testing)`, `%why(goal defined last year)`, `%risk`, `%question`, `%learning`).
-   - `+location` for place (`+meeting`, `+home`, `+terminal`).
-   - `d:YYYY-MM-DD` for date/due date.
-   - `#tag` for cross-cutting tags.
-   - `->` for next step / expected outcome / derived action.
-4. **Free order in the metadata block**: Optional tokens after `<content>` may appear in any order.
+1. **Single homogeneous format**: Tasks and Notes share the same grammar and the same header separator (`>`).
+2. **Minimal core + optional rest**: `> <content>` alone is a valid entry; status, priority, scope, tags, action, metadata, and sublines are all optional.
+3. **Minimal sigils, zero noise**:
+   - `[status]` in the header for task state (`[ ]`, `[~]`, `[!]`, `[x]`, `[-]`); absent means **Note**.
+   - `p0..p4` in the header for priority (no Shift, no dead keys).
+   - `@scope[/project]` in the header for context/project hierarchy.
+   - `>` as the single header separator (content may follow inline or on indented lines below).
+   - `#tag` inline for cross-cutting tags (native Obsidian/SilverBullet support).
+   - `-> <action>` inline for next step / expected outcome / derived action.
+   - Indented `key: value` lines (one per line) for all structured metadata (`why:`, `location:`, `due:`, `decision:`, `id:`, etc.) — allowing spaces and free text without quotes or parentheses.
+4. **Pure indentation for blocks**: Indented lines beneath an entry belong to that entry — no trailing marker required.
 5. **Native Markdown compatibility**: Accepts `- ` or `* ` as a list prefix for native rendering of checkboxes (`- [ ]`) and lists (`- >`) in Obsidian and SilverBullet.
 
 ---
@@ -35,7 +34,10 @@ license: CC BY 4.0
 ## 2. Unified Format
 
 ```text
-[list_prefix]? [status]? @scope[/project]? > <content> [metadata...] [-> <action>]? [ :]?
+[list_prefix]? [status]? [p0..p4]? @scope[/project]? > [<content>]? [#tag...] [-> <action>]?
+  [<content continuation>]
+  [key: value]
+  [<child entry>]
 status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = note)
 ```
 
@@ -49,17 +51,22 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
   ```markdown
   - > Quick idea about cache invalidation
   ```
-- **Rich note with scope and semantics:**
+- **Header with next-line indented content (handwriting-friendly):**
   ```markdown
-  @studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
+  [ ] @CasaDosPais/Natal >
+    Chegamos tarde
   ```
-- **Clickable task (Obsidian / SilverBullet):**
+- **Rich entry with indented `key: value` metadata and child task:**
   ```markdown
-  - [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
+  - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
+    why: trânsito na estrada
+    location: Padre Bernardo
+    due: 2026-12-30
+    - [ ] > Desfazer as malas -> Organizar quarto
   ```
-- **Ultra-fast task (mobile, without `- `):**
+- **Single-line clickable task (Obsidian / SilverBullet):**
   ```markdown
-  [ ] @personal/home > Buy water filter p2 -> Install in the kitchen
+  - [ ] p1 @work/lend/bope > Refactor auth #architecture -> Open PR
   ```
 
 ---
@@ -69,16 +76,13 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | Token | Role | Required | States / Format | Anti-Collision Protection |
 | :--- | :--- | :---: | :--- | :--- |
 | `- ` / `* ` | Markdown list prefix | No | `- ` or `* ` | Only at the start of the line (`^\s*[-*]\s+`) |
-| `[status]` | Task state (absent = **Note**) | No | `[ ]` open, `[~]` doing, `[!]` blocked, `[x]` done, `[-]` canceled | Only in the header, before `@scope` / `>` |
+| `[status]` | Task state (absent = **Note**) | No | `[ ]` open, `[~]` doing, `[!]` blocked, `[x]` done, `[-]` canceled | Only in the header, before `p0..p4` / `@scope` / `>` |
+| `p[0-4]` | Priority | No | `p0` (critical) through `p4` (lowest) | Only in the header, between `[status]` and `@scope` / `>` (`p0..p4` in body text is ignored) |
 | `@scope` | Context and project hierarchy | No | `@ctx1/ctx2/Project` | Only in the header; `@mention` in body text is ignored |
-| `>` | Single entry separator | **Yes** | `>` followed by a space | Anchored to the header; `> 100ms` in body text does not split |
-| `p[0-3]` | Priority | No | `p0` (critical) through `p3` (low) | Only `0..3` in the trailing block (`p4+` stays in body text) |
-| `%type` / `%key(val)` | Semantic qualifier | No | `%insight`, `%decision(testing)`, `%why(goal defined last year)` | Letter-anchored (`100%` and `%50` stay in body text); `(...)` delimits multi-word values |
-| `+location` | Context location | No | `+meeting`, `+home`, `+terminal` | Letter-anchored (`+50ms` stays in body text) |
-| `d:date` | Date or due date | No | `d:YYYY-MM-DD` | Explicit ISO date format |
-| `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored (`#123` stays in body text) |
+| `>` | Single entry separator | **Yes** | `>` followed by space (inline content) or end of line (indented content below) | Anchored to the header; `> 100ms` in body text does not split |
+| `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored in trailing block (`#123` stays in body text) |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` | Splits only on the **last** space-padded ` -> ` |
-| ` :` | Subline block opener | No | ` :` at the end of the line | Requires leading space (`\s+:$`); URLs, times (`14:30`), and `d:YYYY-MM-DD` are unaffected |
+| `key: value` | Structured metadata (indented, one per line) | No | `why: ...`, `location: ...`, `due: 2026-12-30` | Must be indented under a parent entry, start with a letter, and have `: ` (`https://...` and `14:30` stay in content) |
 
 ### Task Statuses
 
@@ -91,7 +95,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `[-]` | **Canceled** | Task intentionally dropped or no longer relevant (kept for history) | `"-"` |
 | *(absent)* | **Note** | Not a task — a log entry, idea, decision, or observation (`kind = "note"`) | `nil` |
 
-> **Identifier naming (multi-word terms):** Identifiers (`@scope`, `+location`, `#tag`, and `%key`) do **not** allow spaces, because whitespace delimits tokens. For multi-word names (e.g., *Padre Bernardo*, *tech debt*), use **CamelCase / PascalCase** (`+PadreBernardo`), **kebab-case** (`+padre-bernardo`, `#tech-debt`), **snake_case** (`+padre_bernardo`), or `/` hierarchy (`@work/my-project`, `#infra/k8s`). Spaces are supported inside `<content>`, `-> <action>`, and `%key(<value>)`.
+> **Identifier naming (multi-word terms):** Header/inline identifiers (`@scope`, `#tag`, and `key` in `key: value`) do **not** allow spaces. Use **CamelCase / PascalCase** (`@CasaDosPais/Natal`), **kebab-case** (`#tech-debt`), **snake_case** (`story_points:`), or `/` hierarchy (`@work/my-project`, `#infra/k8s`). Free spaces are supported everywhere else: `<content>`, `-> <action>`, and `value` in `key: value`.
 
 > **Rendering tip for Obsidian / SilverBullet:**
 > - Use `- [ ] ...` when you want a clickable checkbox in the UI.
@@ -102,54 +106,68 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 ## 4. Formal Grammar (EBNF — ISO/IEC 14977 style)
 
 ```ebnf
-entry           = [ list_prefix ] , [ status , wsp ] , [ scope , wsp ] ,
-                  ">" , wsp , content , { wsp , meta_token } ,
-                  [ wsp , "->" , wsp , action ] , [ wsp , ":" ] ;
+document        = { entry_block | blank_or_other } ;
+entry_block     = header_line , { indented_line } ;
+
+header_line     = [ list_prefix ] , [ status , wsp ] , [ priority , wsp ] , [ scope , wsp ] ,
+                  ">" , [ wsp , inline_body ] ;
+inline_body     = content , { wsp , tag } , [ wsp , "->" , wsp , action ] ;
+
+indented_line   = indent , ( header_line | meta_line | content_line ) ;
+meta_line       = meta_key , ":" , wsp , meta_value ;
 
 list_prefix     = { " " | "\t" } , ( "-" | "*" ) , wsp ;
+indent          = ( " " | "\t" ) , { " " | "\t" } ;
 status          = "[" , ( " " | "~" | "!" | "x" | "-" ) , "]" ;
+priority        = "p" , ( "0" | "1" | "2" | "3" | "4" ) ;
 scope           = "@" , ident , { "/" , ident } ;
-
-meta_token      = priority | sem_type | location | due_date | tag ;
-priority        = "p" , ( "0" | "1" | "2" | "3" ) ;
-sem_type        = "%" , ident_alpha , [ "(" , sem_value , ")" ] ;
-sem_value       = ? any characters except ")" ? ;
-location        = "+" , ident_alpha ;
-due_date        = "d:" , digit , digit , digit , digit , "-" , digit , digit , "-" , digit , digit ;
 tag             = "#" , ident_alpha , { "/" , ident_alpha } ;
+meta_key        = ident_alpha ;
 
 ident           = ident_char , { ident_char } ;
-ident_alpha     = letter , { ident_char } ;   (* avoids collision with +50ms, #123, %50 *)
+ident_alpha     = letter , { ident_char } ;   (* avoids collision with #123 and 14:30 *)
 ident_char      = letter | digit | "_" | "-" ;
 letter          = "A".."Z" | "a".."z" | "À".."Ö" | "Ø".."ö" | "ø".."ÿ" ;
 digit           = "0".."9" ;
 wsp             = ( " " | "\t" ) , { " " | "\t" } ;
 
-content         = ? non-empty text (excludes trailing meta_tokens, " -> action", and trailing " :") ? ;
-action          = ? non-empty text until end of line (excludes trailing " :") ? ;
+content         = ? non-empty text (excludes trailing #tags and trailing " -> action") ? ;
+action          = ? non-empty text until end of line ? ;
+meta_value      = ? non-empty text until end of line ? ;
+content_line    = ? indented non-empty text not matching header_line or meta_line ? ;
 ```
 
 ---
 
-## 5. Deterministic Parsing Algorithm (4 Phases)
+## 5. Deterministic Parsing Algorithm
 
-To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs (`https://...`), `#123`, or `+50ms`, the parser runs 4 phases in strict order:
+### Single-Line Header Parsing (4 Phases)
 
 1. **Phase 1 — Anchored header (`^`)**:
-   Optionally extracts `list_prefix`, `[status]`, and `@scope`, requiring the first `>` followed by a space. Everything after that `>` forms `body`. When present, ` :` (`\s+:$`) is always the final marker on the line; it is stripped at the end of Phase 1 to set `has_sublines = true` before splitting ` -> <action>`.
+   Optionally extracts `list_prefix`, `[status]`, `priority` (`p0..p4`), and `@scope`, requiring the first `>` followed by a space (or end of line in document mode when content follows on indented lines). Everything after `>` forms `body`.
    ```regex
-   ^\s*(?:[-*]\s+)?(?:\[(?P<status>[ ~!x-])\]\s+)?(?:@(?P<scope>[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+(?:/[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)*)\s+)?\>\s+(?P<body>.+?)\s*$
+   ^\s*(?:[-*]\s+)?(?:\[(?P<status>[ ~!x-])\]\s+)?(?:(?P<priority>p[0-4])\s+)?(?:@(?P<scope>[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+(?:/[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)*)\s+)?\>(?:\s+(?P<body>.+?))?\s*$
    ```
 2. **Phase 2 — Split on the last ` -> `**:
    Uses a greedy left-hand match to isolate only the final ` -> <action>` arrow, preserving expressions like `a -> b` or `x => x + 1` inside `content`.
    ```regex
    ^(?P<main>.+)\s+->\s+(?P<action>.+)$
    ```
-3. **Phase 3 — Right-to-left metadata consumption**:
-   Tokenizes `main` by whitespace while keeping any `%key(value)` expression as a single atomic token, then pops from right to left as long as the last token matches `priority`, `due_date`, `sem_type`, `location`, or `tag`. `priority`, `due_date`, and `location` are single-valued (at most one), whereas `sem_type` (`sem_types`) and `tag` (`tags`) are repeatable. Stops immediately upon encountering the first ordinary content word.
+3. **Phase 3 — Right-to-left tag consumption**:
+   Splits `main` by whitespace and pops from right to left while the last token matches `#tag` (`ident_alpha` with optional `/` subtags). Stops immediately upon encountering the first ordinary content word.
 4. **Phase 4 — Classification**:
    - `status != nil` → `kind = "task"`
    - `status == nil` → `kind = "note"`
+
+### Document-Level Indentation Pass (`parse_document`)
+
+Maintains a stack of `(indent, entry)` pairs:
+
+1. **Blank line or non-indented non-header line**: clears the active stack.
+2. **Header line**: pops entries with `indent >= current_indent`. If a parent remains on the stack, attaches as a child in `parent.children` (inheriting `parent.scope` when the child omits `@scope`); otherwise appends to `roots`. Pushes `(current_indent, entry)`.
+3. **Indented non-header line** (attached to the nearest ancestor with `indent < current_indent`):
+   - Matches `^(?P<key>[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9_-]*):\s+(?P<value>.+)$` → stored in `entry.meta[key]` (a string on first occurrence; promoted to a list if the same key repeats).
+   - Otherwise → appended to `entry.content` (joined by `\n` if `content` already has text).
 
 ---
 
@@ -158,10 +176,11 @@ To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs
 | Aspect | Task (`[status]` present) | Note / Log (`[status]` absent) |
 | :--- | :--- | :--- |
 | **Minimal form** | `- [ ] > Review cache` | `> Cache TTL is 5m` (or `- > Cache TTL is 5m`) |
-| **With scope** | `- [ ] @work/bope > Review cache` | `@work/bope > Cache TTL is 5m` |
+| **Header options** | `[status]`, `p0..p4`, `@scope` | `p0..p4`, `@scope` |
 | **Separator** | `>` | `>` |
-| **Metadata** | `p0..p3`, `%type` / `%key(val)`, `+location`, `d:YYYY-MM-DD`, `#tag` | `p0..p3`, `%type` / `%key(val)`, `+location`, `d:YYYY-MM-DD`, `#tag` |
-| **Follow-up** | `-> <definition of done / next step>` | `-> <derived action>` |
+| **Inline extras** | `#tag`, `-> <next step>` | `#tag`, `-> <derived action>` |
+| **Block metadata** | Indented `key: value` lines (`why:`, `location:`, `due:`, ...) | Indented `key: value` lines (`why:`, `location:`, `decision:`, ...) |
+| **Subentries** | Indented child tasks/notes (`children`) | Indented child tasks/notes (`children`) |
 | **Parser output** | `kind = "task"`, `status ∈ {" ","~","!","x","-"}` | `kind = "note"`, `status = nil` |
 
 ---
@@ -169,10 +188,10 @@ To guarantee zero ambiguity even with free text containing `>`, `->`, `=>`, URLs
 ## 7. Reference Implementation (Space Lua — SilverBullet)
 
 ```lua
-local function semJournal(line)
+local function semJournal(line, allow_empty_content)
   if not line or type(line) ~= "string" then return nil end
 
-  -- Phase 1: Anchored header (list_prefix?, [status]?, @scope?, required >)
+  -- Phase 1: Anchored header (list_prefix?, [status]?, p0..p4?, @scope?, required >)
   local rest = line:match("^%s*[-*]%s+(.+)$") or line:match("^%s*(.+)$")
   if not rest then return nil end
 
@@ -181,90 +200,41 @@ local function semJournal(line)
     rest = rest:gsub("^%[[ ~!x-]%]%s+", "", 1)
   end
 
-  local scope = rest:match("^@([^%s>]+)%s+>%s+")
-  local body = scope and rest:match("^@[^%s>]+%s+>%s+(.+)$") or rest:match("^>%s+(.+)$")
-  if not body then return nil end
-  body = body:gsub("%s+$", "")
-
-  local has_sublines = false
-  if body:match("%s+:$") then
-    body = body:gsub("%s+:$", "")
-    has_sublines = true
+  local priority = rest:match("^(p[0-4])%s+")
+  if priority then
+    rest = rest:gsub("^p[0-4]%s+", "", 1)
   end
+
+  local scope = rest:match("^@([^%s>]+)%s+>")
+  if scope then
+    rest = rest:gsub("^@[^%s>]+%s+", "", 1)
+  end
+
+  local body = rest:match("^>%s+(.+)$")
+  if not body then
+    if allow_empty_content and rest:match("^>%s*$") then
+      body = ""
+    else
+      return nil
+    end
+  end
+  body = body:gsub("%s+$", "")
 
   -- Phase 2: Split on the last " -> "
   local main, action = body:match("^(.+)%s+%->%s+(.+)$")
   main = main or body
 
-  -- Phase 3: Right-to-left consumption (free order, anti-collision)
+  -- Phase 3: Right-to-left #tag consumption
   local tokens = {}
-  local i, len = 1, #main
-  while i <= len do
-    local s, e = main:find("^%s+", i)
-    if s then
-      i = e + 1
-    else
-      local ks, ke = main:find("^%%[A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*%([^%)]*%)", i)
-      if ks then
-        tokens[#tokens + 1] = main:sub(ks, ke)
-        i = ke + 1
-      else
-        local ws, we = main:find("^%S+", i)
-        tokens[#tokens + 1] = main:sub(ws, we)
-        i = we + 1
-      end
-    end
+  for tok in main:gmatch("%S+") do
+    tokens[#tokens + 1] = tok
   end
 
-  local priority, due, location
-  local sem_types, tags = {}, {}
-
+  local tags = {}
   while #tokens > 0 do
-    local t = tokens[#tokens]
-    local matched = false
-
-    local p = t:match("^p([0-3])$")
-    if p and not priority then
-      priority = "p" .. p
-      matched = true
-    end
-
-    if not matched then
-      local d = t:match("^d:(%d%d%d%d%-%d%d%-%d%d)$")
-      if d and not due then
-        due = d
-        matched = true
-      end
-    end
-
-    if not matched then
-      local st, sv = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)%(([^%)]*)%)$")
-      if not st then
-        st = t:match("^%%([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
-      end
-      if st then
-        table.insert(sem_types, 1, { key = st, value = sv })
-        matched = true
-      end
-    end
-
-    if not matched then
-      local loc = t:match("^%+([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*)$")
-      if loc and not location then
-        location = loc
-        matched = true
-      end
-    end
-
-    if not matched then
-      local tg = t:match("^#([A-Za-z\192-\255][A-Za-z0-9_/%-\128-\255]*)$")
-      if tg then
-        table.insert(tags, 1, tg)
-        matched = true
-      end
-    end
-
-    if matched then
+    local tg = tokens[#tokens]:match("^#([A-Za-z\192-\255][A-Za-z0-9_/%-\128-\255]*)$")
+    if tg then
+      table.insert(tags, 1, tg)
       tokens[#tokens] = nil
     else
       break
@@ -272,35 +242,21 @@ local function semJournal(line)
   end
 
   local content = table.concat(tokens, " ")
-  if content == "" then return nil end
+  if content == "" and not allow_empty_content then return nil end
 
   -- Phase 4: Classification
   return {
     kind = status and "task" or "note",
     status = status,
+    priority = priority,
     scope = scope,
     content = content,
-    priority = priority,
-    sem_types = sem_types,
-    location = location,
-    due = due,
     tags = tags,
     action = action,
-    has_sublines = has_sublines,
+    meta = {},
+    children = {},
   }
 end
-```
-
-### Multi-Line Subline Blocks (Multi-Task & Multi-Project)
-
-When a parent entry at any nesting depth ends with ` :` (`has_sublines = true`), subsequent indented entries (`indent > parent.indent`) are attached to `parent.children`. Every level that opens nested sublines must follow the same ` :` convention; indented lines under an entry without ` :` are not attached as children. If a child entry omits `@scope`, it inherits `parent.scope`:
-
-```markdown
-- [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture :
-  - > Decision: use short-lived JWT %decision
-  - [ ] > Update unit tests p2 -> Open PR :
-    - > Mock token clock edge case %insight
-  - [ ] @work/docs > Update auth runbook p3 -> Share with team
 ```
 
 ---
@@ -309,17 +265,23 @@ When a parent entry at any nesting depth ends with ` :` (`has_sublines = true`),
 
 ```bash
 # All active tasks ([ ], [~], [!])
-rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+(?:@\S+\s+)?>\s+'
+rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+(?:p[0-4]\s+)?(?:@\S+\s+)?>'
 
 # All entries for a hierarchical scope (@work/lend...)
-rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?@work/lend\S*\s+>'
+rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:p[0-4]\s+)?@work/lend\S*\s+>'
 
-# Critical/high priority tasks (p0 or p1) with a due date
-rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+.*\bp[01]\b.*\bd:\d{4}-\d{2}-\d{2}\b'
+# Critical/high priority tasks (p0 or p1)
+rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+p[01]\s+(?:@\S+\s+)?>'
 
-# Notes with %decision or %insight
-rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:decision|insight)\b'
+# Entries with due date metadata (showing 2 lines of context above)
+rg -B 2 '^\s+due:\s+\d{4}-\d{2}-\d{2}\b'
+
+# Critical/high priority tasks (p0 or p1) with a due date (multiline)
+rg -U '^[ \t]*(?:[-*][ \t]+)?\[[ ~!]\][ \t]+p[01]\b[^\n]*\n(?:[ \t]+\S[^\n]*\n)*?[ \t]+due:[ \t]+\d{4}-\d{2}-\d{2}\b'
+
+# Entries with why/decision metadata
+rg -B 2 '^\s+(?:why|decision):\s+'
 
 # Entries with an explicit derived action (" -> ")
-rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:@\S+\s+)?>\s+.*\s+->\s+'
+rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:p[0-4]\s+)?(?:@\S+\s+)?>\s+.*\s+->\s+'
 ```

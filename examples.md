@@ -1,6 +1,6 @@
 # Semantic Journal — Practical Examples
 
-This document collects usage examples of the DSL defined in the [formal specification](./specification.md), covering minimal forms, metadata, anti-collision edge cases, and a daily page template.
+This document collects usage examples of the DSL defined in the [formal specification](./specification.md), covering minimal forms, indented `key: value` metadata, multi-line content, nested subentries, anti-collision edge cases, and a daily page template.
 
 ---
 
@@ -13,7 +13,9 @@ When `[status]` is absent, the entry is classified as a **note**.
 - > List note without blockquote styling
 * > List note using an asterisk
 @work/bope > Default cache TTL is 5m
-@studies/architecture > Latency > 100ms at p99 %insight +meeting #perf -> Measure impact on gateway
+p2 @studies/architecture > Latency > 100ms at p99 #perf -> Measure impact on gateway
+  insight: gateway p99 spikes under burst traffic
+  location: meeting
 ```
 
 ---
@@ -25,91 +27,101 @@ When `[status]` is present in the header, the entry is classified as a **task**.
 ### Available states
 
 ```markdown
-- [ ] @work/lend/bope > Refactor auth p1 +meeting d:2026-12-30 #architecture -> Open PR
-- [~] @work/lend/bope > Investigate worker timeout p0 #infra/k8s
-- [!] @work/lend/bope > Publish release v2.1 d:2026-12-28 -> Waiting for security sign-off
-- [x] @personal/home > Replace living room light bulb +home
+- [ ] p1 @work/lend/bope > Refactor auth #architecture -> Open PR
+  location: meeting
+  due: 2026-12-30
+- [~] p0 @work/lend/bope > Investigate worker timeout #infra/k8s
+- [!] @work/lend/bope > Publish release v2.1 -> Waiting for security sign-off
+  due: 2026-12-28
+- [x] @personal/home > Replace living room light bulb
+  location: home
 - [-] @studies/rust > Read chapter on macros -> Deferred to next quarter
 ```
 
 ### Ultra-fast mode (without list prefix)
 
 ```markdown
-[ ] @personal/home > Buy water filter p2 -> Install in the kitchen
+[ ] p2 @personal/home > Buy water filter -> Install in the kitchen
 [~] > Review meeting notes
 ```
 
 ---
 
-## 3. Free-Order Metadata
+## 3. Header with Next-Line Content & Indented `key: value` Metadata
 
-All metadata tokens after `<content>` can appear in any order:
+Content can start on an indented line right after `>`, and metadata lives cleanly as `key: value` lines (one per line) with full support for spaces and punctuation:
 
 ```markdown
-- [ ] @product/api > Standardize error codes #backend p1 d:2026-12-31 +terminal %decision -> Document in OpenAPI
-- [ ] @product/api > Standardize error codes +terminal d:2026-12-31 %decision p1 #backend -> Document in OpenAPI
-```
+[ ] @CasaDosPais/Natal >
+  Chegamos tarde
 
-Both lines produce the exact same structured fields in the parser:
-- `priority`: `"p1"`
-- `due`: `"2026-12-31"`
-- `location`: `"terminal"`
-- `sem_types`: `["decision"]`
-- `tags`: `["backend"]`
-- `action`: `"Document in OpenAPI"`
+- [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
+  why: trânsito na estrada
+  location: Padre Bernardo
+  due: 2026-12-30
+  - [ ] > Desfazer as malas -> Organizar quarto
+```
 
 ---
 
-## 4. Anti-Collision Protection (Edge Cases)
+## 4. Multi-Task and Multi-Project Trees
 
-The 4-phase parser ensures that similar symbols inside free text are not interpreted as delimiters or metadata.
+Any indented header line below a parent becomes a child entry in `children`. Child entries inherit the parent's `@scope` when they omit their own, or can specify a different `@scope` for cross-project tasks:
+
+```markdown
+- [ ] p1 @work/bope > Refactor auth #architecture
+  due: 2026-12-30
+  decision: use short-lived JWT
+  why: goal defined last year
+  - > Token lifetime capped at 5m
+  - [ ] p2 > Update unit tests -> Open PR
+    - > Mock token clock edge case
+  - [ ] p3 @work/docs > Update auth runbook -> Share with team
+```
+
+---
+
+## 5. Anti-Collision Protection (Edge Cases)
 
 ```markdown
 # ">" in the middle of text does not split the header
-@infra > Latency > 100ms and throughput > 5k req/s %risk
+@infra > Latency > 100ms and throughput > 5k req/s
 
 # "->" and "=>" in the middle of text are preserved; only the last " -> " splits the action
 > Flow A -> B and function x => x + 1 -> Validate final diagram
 
-# Numeric values after %, +, # or priority >= p4 stay in content
-> CPU spiked +50ms and hit 100% on shard #123 with profile p4 %insight
+# #123, p0..p4, and @mention inside body text stay in content
+- [ ] @work/docs > Align p1 review with @maria on shard #123
 
-# @mention in the body does not override the scope
-- [ ] @work/docs > Align review with @maria and @john d:2026-12-29
-
-# Multi-word identifiers use CamelCase, kebab-case, snake_case, or "/" (spaces live in %key(...) and text)
-[ ] @home/bathroom > Take a shower p1 %why(Christmas party) +PadreBernardo #tech-debt
+# URLs (https://...) and timestamps (14:30) on indented lines stay in content, not meta
+> Check production alert
+  https://status.example.com/incident/42
+  14:30 latency recovered
+  why: autoscaler added 2 replicas
 ```
 
 ---
 
-## 5. Multi-Task and Multi-Project Subline Blocks (` :`)
-
-End a parent entry with ` :` to open an indented subline block. Child entries inherit the parent's `@scope` when they omit their own, or can specify a different `@scope` for cross-project tasks:
+## 6. Daily Page Example (`2026-12-27.md`)
 
 ```markdown
-- [ ] @work/bope > Refactor auth p1 d:2026-12-30 #architecture %decision(testing) %why(goal defined last year) :
-  - > Decision: use short-lived JWT %decision
-  - [ ] > Update unit tests p2 -> Open PR :
-    - > Mock token clock edge case %insight
-  - [ ] @work/docs > Update auth runbook p3 -> Share with team
-```
-
----
-
-## 6. Daily Page Example (`2026-12-25.md`)
-
-```markdown
-# 2026-12-25
+# 2026-12-27
 
 ## Quick Capture
 
-- [~] @work/bope > Finish parser migration p0 +terminal d:2026-12-25 #parser -> Run test suite
-- > @team mentioned the legacy endpoint will be retired in January %risk #api
-- [ ] @work/bope > Write onboarding guide d:2026-12-27 #docs -> Review with the team
-> Using SQLite in WAL mode reduces write contention by 4x %learning #db/sqlite
-- [!] @personal/finance > Renew home insurance p1 d:2026-12-28 -> Waiting for broker quote
-- [x] @personal/home > Organize desk setup +home
+- [~] p0 @work/bope > Finish parser simplification #parser -> Run test suite
+  location: terminal
+  due: 2026-12-27
+- > @team mentioned the legacy endpoint will be retired in January #api
+  risk: breaking change for older clients
+- [ ] @work/bope > Write onboarding guide #docs -> Review with the team
+  due: 2026-12-29
+> Using SQLite in WAL mode reduces write contention by 4x #db/sqlite
+  learning: benchmarked with 100k writes
+- [!] p1 @personal/finance > Renew home insurance -> Waiting for broker quote
+  due: 2026-12-28
+- [x] @personal/home > Organize desk setup
+  location: home
 ```
 
 ---
@@ -118,14 +130,20 @@ End a parent entry with ` :` to open an indented subline block. Child entries in
 
 ```bash
 # All active tasks ([ ], [~], [!])
-rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+(?:@\S+\s+)?>\s+' examples.md
+rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+(?:p[0-4]\s+)?(?:@\S+\s+)?>' examples.md
 
 # All entries for the @work/bope scope
-rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?@work/bope\S*\s+>' examples.md
+rg '^\s*(?:[-*]\s+)?(?:\[[ ~!x-]\]\s+)?(?:p[0-4]\s+)?@work/bope\S*\s+>' examples.md
 
-# Critical/high priority tasks (p0 or p1) with a due date
-rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+.*\bp[01]\b.*\bd:\d{4}-\d{2}-\d{2}\b' examples.md
+# Critical/high priority tasks (p0 or p1)
+rg '^\s*(?:[-*]\s+)?\[[ ~!]\]\s+p[01]\s+(?:@\S+\s+)?>' examples.md
 
-# Notes with %risk or %learning
-rg '^\s*(?:[-*]\s+)?(?:@\S+\s+)?>\s+.*%(?:risk|learning)\b' examples.md
+# Entries with due date metadata
+rg -B 2 '^\s+due:\s+\d{4}-\d{2}-\d{2}\b' examples.md
+
+# Critical/high priority tasks (p0 or p1) with a due date (multiline)
+rg -U '^[ \t]*(?:[-*][ \t]+)?\[[ ~!]\][ \t]+p[01]\b[^\n]*\n(?:[ \t]+\S[^\n]*\n)*?[ \t]+due:[ \t]+\d{4}-\d{2}-\d{2}\b' examples.md
+
+# Entries with risk or learning metadata
+rg -B 2 '^\s+(?:risk|learning):\s+' examples.md
 ```
