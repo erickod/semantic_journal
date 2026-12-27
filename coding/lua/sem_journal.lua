@@ -1,5 +1,5 @@
 --- Reference implementation of the Semantic Journal parser (Space Lua / Lua 5.1+).
---- Based directly on Section 7 of specification.md (v1.0.0.draft).
+--- Based directly on specification.md (v1.0.0-draft).
 
 local function semJournal(line, allow_empty_content)
   if not line or type(line) ~= "string" then return nil end
@@ -98,15 +98,33 @@ local function pruneEmpty(entries)
   return out
 end
 
+local function matchFence(trimmed)
+  local fence = trimmed:match("^(```+)") or trimmed:match("^(~~~+)")
+  if fence then
+    return fence:sub(1, 1), #fence
+  end
+  return nil, 0
+end
+
 local function parseDocument(text)
   if not text or type(text) ~= "string" then return {} end
 
   local roots = {}
   local stack = {}
+  local fence_char, fence_len = nil, 0
 
   for line in (text .. "\n"):gmatch("(.-)\r?\n") do
     local trimmed = line:match("^%s*(.-)%s*$")
-    if trimmed == "" then
+
+    local fc, fl = matchFence(trimmed)
+    if fence_char then
+      if fc == fence_char and fl >= fence_len and trimmed:match("^" .. fence_char .. "+$") then
+        fence_char, fence_len = nil, 0
+      end
+    elseif fc then
+      fence_char, fence_len = fc, fl
+      stack = {}
+    elseif trimmed == "" then
       stack = {}
     else
       local indent = #(line:match("^(%s*)") or "")
@@ -135,7 +153,8 @@ local function parseDocument(text)
 
         if #stack > 0 then
           local owner = stack[#stack].entry
-          local k, v = trimmed:match("^([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*):%s+(.+)$")
+          local meta_src = trimmed:gsub("^[-*]%s+", "", 1)
+          local k, v = meta_src:match("^([A-Za-z\192-\255][A-Za-z0-9_%-\128-\255]*):%s+(.+)$")
           if k then
             addMeta(owner.meta, k, v)
           else

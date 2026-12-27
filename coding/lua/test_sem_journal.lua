@@ -68,7 +68,7 @@ local doc = parse_document(table.concat({
   "- [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family",
   "  why: trânsito na estrada",
   "  why: saída atrasada",
-  "  location: Padre Bernardo",
+  "  location: Monte Claro",
   "  due: 2026-12-30",
   "  https://maps.example.com/route",
   "  14:30 chegada prevista",
@@ -86,7 +86,7 @@ assert_eq(d2.scope, "CasaDosPais/Natal", "d2.scope")
 assert_eq(d2.content, "Chegamos tarde\nhttps://maps.example.com/route\n14:30 chegada prevista", "d2.content")
 assert_list_eq(d2.tags, { "family" }, "d2.tags")
 assert_list_eq(d2.meta.why, { "trânsito na estrada", "saída atrasada" }, "d2.meta.why")
-assert_eq(d2.meta.location, "Padre Bernardo", "d2.meta.location")
+assert_eq(d2.meta.location, "Monte Claro", "d2.meta.location")
 assert_eq(d2.meta.due, "2026-12-30", "d2.meta.due")
 assert_eq(#d2.children, 2, "d2.children.len")
 assert_eq(d2.children[1].scope, "CasaDosPais/Natal", "d2.children[1].scope")
@@ -95,7 +95,25 @@ assert_eq(d2.children[1].action, "Organizar quarto", "d2.children[1].action")
 assert_eq(d2.children[2].scope, "work/docs", "d2.children[2].scope")
 assert_eq(d2.children[2].priority, "p2", "d2.children[2].priority")
 
--- 7. Invalid single lines
+-- 7. List-prefixed metadata (- key: value) and fenced code blocks ignored
+local doc_obs = parse_document(table.concat({
+  "- [ ] @trip/Natal > Travel plan",
+  "  - from: Valória",
+  "  * where: Monte Claro",
+  "```markdown",
+  "- [ ] p0 @fake > Inside backtick fence",
+  "```",
+  "~~~",
+  "> Inside tilde fence",
+  "~~~",
+  "> Real note after fences",
+}, "\n"))
+assert_eq(#doc_obs, 2, "doc_obs.roots")
+assert_eq(doc_obs[1].meta.from, "Valória", "doc_obs.meta.from")
+assert_eq(doc_obs[1].meta.where, "Monte Claro", "doc_obs.meta.where")
+assert_eq(doc_obs[2].content, "Real note after fences", "doc_obs.after_fences")
+
+-- 8. Invalid single lines
 assert_eq(parse("Plain text without separator"), nil, "invalid.plain")
 assert_eq(parse("-> arrow without list space"), nil, "invalid.arrow_prefix")
 assert_eq(parse("-foo > missing space after dash"), nil, "invalid.dash_no_space")
