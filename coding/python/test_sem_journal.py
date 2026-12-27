@@ -89,7 +89,7 @@ class TestSemJournalParser(unittest.TestCase):
                     "- [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family",
                     "  why: trânsito na estrada",
                     "  why: saída atrasada",
-                    "  location: Padre Bernardo",
+                    "  location: Monte Claro",
                     "  due: 2026-12-30",
                     "  https://maps.example.com/route",
                     "  14:30 chegada prevista",
@@ -114,7 +114,7 @@ class TestSemJournalParser(unittest.TestCase):
             d2.meta,
             {
                 "why": ["trânsito na estrada", "saída atrasada"],
-                "location": "Padre Bernardo",
+                "location": "Monte Claro",
                 "due": "2026-12-30",
             },
         )
@@ -147,6 +147,27 @@ class TestSemJournalParser(unittest.TestCase):
         self.assertEqual(len(child.children), 1)
         self.assertEqual(child.children[0].scope, "work/bope")
         self.assertEqual(child.children[0].content, "Mock token clock edge case")
+
+    def test_list_prefixed_meta_and_fenced_code_blocks_ignored(self) -> None:
+        doc = parse_document(
+            "\n".join(
+                [
+                    "- [ ] @trip/Natal > Travel plan",
+                    "  - from: Valória",
+                    "  * where: Monte Claro",
+                    "```markdown",
+                    "- [ ] p0 @fake > Inside backtick fence",
+                    "```",
+                    "~~~",
+                    "> Inside tilde fence",
+                    "~~~",
+                    "> Real note after fences",
+                ]
+            )
+        )
+        self.assertEqual(len(doc), 2)
+        self.assertEqual(doc[0].meta, {"from": "Valória", "where": "Monte Claro"})
+        self.assertEqual(doc[1].content, "Real note after fences")
 
     def test_invalid_lines(self) -> None:
         for bad in (

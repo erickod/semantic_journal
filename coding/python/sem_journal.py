@@ -1,4 +1,4 @@
-"""Deterministic parser for the Semantic Journal DSL (v1.0.0.draft)."""
+"""Deterministic parser for the Semantic Journal DSL (v1.0.0-draft)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ _PHASE1_RE = re.compile(
 )
 _PHASE2_RE = re.compile(r"^(?P<main>.+)\s+->\s+(?P<action>.+)$")
 _TAG_RE = re.compile(rf"^#({_IDENT_ALPHA}(?:/{_IDENT_ALPHA})*)$")
-_META_LINE_RE = re.compile(rf"^({_IDENT_ALPHA}):\s+(.+)$")
+_META_LINE_RE = re.compile(rf"^(?:[-*]\s+)?({_IDENT_ALPHA}):\s+(.+)$")
+_FENCE_OPEN_RE = re.compile(r"^(`{3,}|~{3,})")
 
 
 @dataclass
@@ -115,9 +116,27 @@ def parse_document(text: str | None) -> list[JournalEntry]:
 
     roots: list[JournalEntry] = []
     stack: list[tuple[int, JournalEntry]] = []
+    fence_char: str | None = None
+    fence_len = 0
 
     for line in text.splitlines():
         trimmed = line.strip()
+
+        if fence_char is not None:
+            if (
+                len(trimmed) >= fence_len
+                and set(trimmed) == {fence_char}
+            ):
+                fence_char = None
+                fence_len = 0
+            continue
+
+        if fm := _FENCE_OPEN_RE.match(trimmed):
+            fence_char = fm.group(1)[0]
+            fence_len = len(fm.group(1))
+            stack.clear()
+            continue
+
         if not trimmed:
             stack.clear()
             continue
