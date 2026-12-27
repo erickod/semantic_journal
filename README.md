@@ -34,8 +34,10 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
   Chegamos tarde
 
 - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
+  when: 2026-12-25 22:30
   why: trânsito na estrada
-  location: Padre Bernardo
+  where: Padre Bernardo
+  who: família
   due: 2026-12-30
   - [ ] > Desfazer as malas -> Organizar quarto
 
@@ -55,7 +57,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `>` | Single entry separator | **Yes** | `>` followed by space (inline) or newline (indented content below) |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` |
-| `key: value` | Structured metadata (indented, one per line) | No | `why: ...`, `location: Padre Bernardo`, `due: 2026-12-30` |
+| `key: value` | Structured metadata (indented, one per line) | No | `when:`, `due:`, `why:`, `where:`, `who:` (plus any custom key) |
 
 ### Task Statuses
 
@@ -67,6 +69,20 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `[x]` | **Done** | Task completed |
 | `[-]` | **Canceled** | Task intentionally dropped (preserved for history) |
 | *(absent)* | **Note** | Not a task — a note, insight, decision, or log entry |
+
+### Recommended Metadata Keys (Open Convention)
+
+Any `key: value` line is valid, and these 5 keys are recommended by convention:
+
+| Key | Purpose | Example |
+| :--- | :--- | :--- |
+| `when` | Event date/time or schedule | `when: 2026-12-27 14:30` |
+| `due` | Deadline (`YYYY-MM-DD`) | `due: 2026-12-30` |
+| `why` | Reason or context | `why: trânsito na estrada` |
+| `where` | Place or context location | `where: Padre Bernardo` |
+| `who` | People involved or owner | `who: Nathan` |
+
+Custom keys like `delegated_for: Nathan`, `decision:`, `risk:`, or `id:` work out of the box.
 
 > **Multi-word identifiers:** `@scope`, `#tag`, and `key` in `key: value` do not allow spaces. Use **CamelCase** (`@CasaDosPais/Natal`), **kebab-case** (`#tech-debt`), **snake_case** (`story_points:`), or `/` hierarchy (`@work/my-project`). Free spaces are supported everywhere else: `<content>`, `-> <action>`, and `value` in `key: value`.
 

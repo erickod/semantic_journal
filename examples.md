@@ -15,7 +15,7 @@ When `[status]` is absent, the entry is classified as a **note**.
 @work/bope > Default cache TTL is 5m
 p2 @studies/architecture > Latency > 100ms at p99 #perf -> Measure impact on gateway
   insight: gateway p99 spikes under burst traffic
-  location: meeting
+  where: meeting
 ```
 
 ---
@@ -28,13 +28,13 @@ When `[status]` is present in the header, the entry is classified as a **task**.
 
 ```markdown
 - [ ] p1 @work/lend/bope > Refactor auth #architecture -> Open PR
-  location: meeting
+  where: meeting
   due: 2026-12-30
 - [~] p0 @work/lend/bope > Investigate worker timeout #infra/k8s
 - [!] @work/lend/bope > Publish release v2.1 -> Waiting for security sign-off
   due: 2026-12-28
 - [x] @personal/home > Replace living room light bulb
-  location: home
+  where: home
 - [-] @studies/rust > Read chapter on macros -> Deferred to next quarter
 ```
 
@@ -49,15 +49,17 @@ When `[status]` is present in the header, the entry is classified as a **task**.
 
 ## 3. Header with Next-Line Content & Indented `key: value` Metadata
 
-Content can start on an indented line right after `>`, and metadata lives cleanly as `key: value` lines (one per line) with full support for spaces and punctuation:
+Content can start on an indented line right after `>`, and metadata lives cleanly as `key: value` lines (one per line) using the recommended convention (`when`, `due`, `why`, `where`, `who`) plus any custom key (`delegated_for`, `id`, etc.):
 
 ```markdown
 [ ] @CasaDosPais/Natal >
   Chegamos tarde
 
 - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
+  when: 2026-12-25 22:30
   why: trânsito na estrada
-  location: Padre Bernardo
+  where: Padre Bernardo
+  who: família
   due: 2026-12-30
   - [ ] > Desfazer as malas -> Organizar quarto
 ```
@@ -110,18 +112,20 @@ Any indented header line below a parent becomes a child entry in `children`. Chi
 ## Quick Capture
 
 - [~] p0 @work/bope > Finish parser simplification #parser -> Run test suite
-  location: terminal
+  where: terminal
   due: 2026-12-27
+  delegated_for: Nathan
 - > @team mentioned the legacy endpoint will be retired in January #api
   risk: breaking change for older clients
 - [ ] @work/bope > Write onboarding guide #docs -> Review with the team
+  who: Maria
   due: 2026-12-29
 > Using SQLite in WAL mode reduces write contention by 4x #db/sqlite
   learning: benchmarked with 100k writes
 - [!] p1 @personal/finance > Renew home insurance -> Waiting for broker quote
   due: 2026-12-28
 - [x] @personal/home > Organize desk setup
-  location: home
+  where: home
 ```
 
 ---

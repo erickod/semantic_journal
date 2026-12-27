@@ -25,7 +25,7 @@ license: CC BY 4.0
    - `>` as the single header separator (content may follow inline or on indented lines below).
    - `#tag` inline for cross-cutting tags (native Obsidian/SilverBullet support).
    - `-> <action>` inline for next step / expected outcome / derived action.
-   - Indented `key: value` lines (one per line) for all structured metadata (`why:`, `location:`, `due:`, `decision:`, `id:`, etc.) — allowing spaces and free text without quotes or parentheses.
+   - Indented `key: value` lines (one per line) for all structured metadata — conventional keys (`when:`, `due:`, `why:`, `where:`, `who:`) plus any custom key (`delegated_for:`, `decision:`, `id:`, etc.) — allowing spaces and free text without quotes or parentheses.
 4. **Pure indentation for blocks**: Indented lines beneath an entry belong to that entry — no trailing marker required.
 5. **Native Markdown compatibility**: Accepts `- ` or `* ` as a list prefix for native rendering of checkboxes (`- [ ]`) and lists (`- >`) in Obsidian and SilverBullet.
 
@@ -59,8 +59,10 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 - **Rich entry with indented `key: value` metadata and child task:**
   ```markdown
   - [ ] p4 @CasaDosPais/Natal > Chegamos tarde #family
+    when: 2026-12-25 22:30
     why: trânsito na estrada
-    location: Padre Bernardo
+    where: Padre Bernardo
+    who: família
     due: 2026-12-30
     - [ ] > Desfazer as malas -> Organizar quarto
   ```
@@ -82,7 +84,7 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `>` | Single entry separator | **Yes** | `>` followed by space (inline content) or end of line (indented content below) | Anchored to the header; `> 100ms` in body text does not split |
 | `#tag` | Cross-cutting tag (supports subtags) | No | `#perf`, `#infra/k8s` | Letter-anchored in trailing block (`#123` stays in body text) |
 | `-> action` | Next step / expected outcome | No | ` -> <text until end of line>` | Splits only on the **last** space-padded ` -> ` |
-| `key: value` | Structured metadata (indented, one per line) | No | `why: ...`, `location: ...`, `due: 2026-12-30` | Must be indented under a parent entry, start with a letter, and have `: ` (`https://...` and `14:30` stay in content) |
+| `key: value` | Structured metadata (indented, one per line) | No | `when:`, `due:`, `why:`, `where:`, `who:`, or any custom key | Must be indented under a parent entry, start with a letter, and have `: ` (`https://...` and `14:30` stay in content) |
 
 ### Task Statuses
 
@@ -94,6 +96,20 @@ status: [ ] open | [~] doing | [!] blocked | [x] done | [-] canceled | (none = n
 | `[x]` | **Done** | Task completed | `"x"` |
 | `[-]` | **Canceled** | Task intentionally dropped or no longer relevant (kept for history) | `"-"` |
 | *(absent)* | **Note** | Not a task — a log entry, idea, decision, or observation (`kind = "note"`) | `nil` |
+
+### Recommended Metadata Keys (Open Convention)
+
+Metadata keys are **open and extensible** — any valid `key: value` line is accepted by the parser. As a shared convention for day-to-day capture and cross-tool queries, the following 5 keys are recommended:
+
+| Key | Purpose | Example |
+| :--- | :--- | :--- |
+| `when` | When an event occurred or is scheduled | `when: 2026-12-27 14:30` |
+| `due` | Deadline or due date (ISO `YYYY-MM-DD`) | `due: 2026-12-30` |
+| `why` | Reason, motivation, or decision context | `why: trânsito na estrada` |
+| `where` | Place or context location | `where: Padre Bernardo` |
+| `who` | Person(s) involved or responsible | `who: Nathan` |
+
+Any domain-specific key (e.g., `delegated_for: Nathan`, `decision:`, `risk:`, `learning:`, `id:`) works identically in `meta`.
 
 > **Identifier naming (multi-word terms):** Header/inline identifiers (`@scope`, `#tag`, and `key` in `key: value`) do **not** allow spaces. Use **CamelCase / PascalCase** (`@CasaDosPais/Natal`), **kebab-case** (`#tech-debt`), **snake_case** (`story_points:`), or `/` hierarchy (`@work/my-project`, `#infra/k8s`). Free spaces are supported everywhere else: `<content>`, `-> <action>`, and `value` in `key: value`.
 
@@ -179,7 +195,7 @@ Maintains a stack of `(indent, entry)` pairs:
 | **Header options** | `[status]`, `p0..p4`, `@scope` | `p0..p4`, `@scope` |
 | **Separator** | `>` | `>` |
 | **Inline extras** | `#tag`, `-> <next step>` | `#tag`, `-> <derived action>` |
-| **Block metadata** | Indented `key: value` lines (`why:`, `location:`, `due:`, ...) | Indented `key: value` lines (`why:`, `location:`, `decision:`, ...) |
+| **Block metadata** | Indented `key: value` lines (`when:`, `due:`, `why:`, `where:`, `who:`, ...) | Indented `key: value` lines (`when:`, `why:`, `where:`, `who:`, `decision:`, ...) |
 | **Subentries** | Indented child tasks/notes (`children`) | Indented child tasks/notes (`children`) |
 | **Parser output** | `kind = "task"`, `status ∈ {" ","~","!","x","-"}` | `kind = "note"`, `status = nil` |
 
