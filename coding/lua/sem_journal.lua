@@ -1,6 +1,19 @@
 --- Reference implementation of the Semantic Journal parser (Space Lua / Lua 5.1+).
 --- Based directly on specification.md (v1.0.0-draft).
 
+local function isValidScope(scope)
+  if not scope or scope == "" then return false end
+  if scope:sub(1, 1) == "/" or scope:sub(-1) == "/" or scope:find("//", 1, true) then
+    return false
+  end
+  for seg in scope:gmatch("[^/]+") do
+    if not seg:match("^[A-Za-z0-9_%-\128-\255]+$") then
+      return false
+    end
+  end
+  return true
+end
+
 local function semJournal(line, allow_empty_content)
   if not line or type(line) ~= "string" then return nil end
 
@@ -20,6 +33,7 @@ local function semJournal(line, allow_empty_content)
 
   local scope = rest:match("^@([^%s>]+)%s+>")
   if scope then
+    if not isValidScope(scope) then return nil end
     rest = rest:gsub("^@[^%s>]+%s+", "", 1)
   end
 
@@ -122,8 +136,11 @@ local function parseDocument(text)
         fence_char, fence_len = nil, 0
       end
     elseif fc then
+      local indent = #(line:match("^(%s*)") or "")
+      while #stack > 0 and stack[#stack].indent >= indent do
+        stack[#stack] = nil
+      end
       fence_char, fence_len = fc, fl
-      stack = {}
     elseif trimmed == "" then
       stack = {}
     else

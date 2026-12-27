@@ -95,11 +95,15 @@ assert_eq(d2.children[1].action, "Organizar quarto", "d2.children[1].action")
 assert_eq(d2.children[2].scope, "work/docs", "d2.children[2].scope")
 assert_eq(d2.children[2].priority, "p2", "d2.children[2].priority")
 
--- 7. List-prefixed metadata (- key: value) and fenced code blocks ignored
+-- 7. List-prefixed metadata (- key: value), indented fence preserves parent, top-level fences ignored
 local doc_obs = parse_document(table.concat({
   "- [ ] @trip/Natal > Travel plan",
   "  - from: Valória",
+  "  ```",
+  "  > ignored inside indented fence",
+  "  ```",
   "  * where: Monte Claro",
+  "  due: 2026-01-01",
   "```markdown",
   "- [ ] p0 @fake > Inside backtick fence",
   "```",
@@ -111,12 +115,15 @@ local doc_obs = parse_document(table.concat({
 assert_eq(#doc_obs, 2, "doc_obs.roots")
 assert_eq(doc_obs[1].meta.from, "Valória", "doc_obs.meta.from")
 assert_eq(doc_obs[1].meta.where, "Monte Claro", "doc_obs.meta.where")
+assert_eq(doc_obs[1].meta.due, "2026-01-01", "doc_obs.meta.due")
 assert_eq(doc_obs[2].content, "Real note after fences", "doc_obs.after_fences")
 
--- 8. Invalid single lines
+-- 8. Invalid single lines (including invalid @scope matching Python parity)
 assert_eq(parse("Plain text without separator"), nil, "invalid.plain")
 assert_eq(parse("-> arrow without list space"), nil, "invalid.arrow_prefix")
 assert_eq(parse("-foo > missing space after dash"), nil, "invalid.dash_no_space")
+assert_eq(parse("@meu.projeto > invalid dot in scope"), nil, "invalid.dot_scope")
+assert_eq(parse("@a//b > empty scope segment"), nil, "invalid.empty_seg_scope")
 assert_eq(parse(">   "), nil, "invalid.empty_body")
 assert_eq(parse(nil), nil, "invalid.nil")
 
